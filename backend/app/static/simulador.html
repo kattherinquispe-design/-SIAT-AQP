@@ -1,0 +1,719 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratorio de Telemetría y Parámetros — AlertaCayma</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+        :root {
+      --bg-base: #061320;
+      --bg-panel: #0a1f33;
+      --bg-card: #0f2c47;
+      --border: #1e4976;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-blue: #38bdf8;
+      --accent-ice: #bae6fd;
+      --accent-red: #ef4444;
+      --accent-burgundy: #7f1d1d;
+      --accent-amber: #f59e0b;
+      --accent-green: #10b981;
+      --accent-purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg-base); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; }
+
+    header {
+      background: #061926; border-bottom: 1px solid #26354d;
+      padding: 12px 22px; display: flex; justify-content: space-between; align-items: center;
+    }
+    header h1 { font-size: 1.05rem; font-weight: 800; color: #f8fafc; }
+    header span { font-size: 0.76rem; color: var(--accent-blue); display: block; }
+    .nav-link {
+      background: #144869; color: #a8bfc8; text-decoration: none;
+      padding: 7px 14px; border-radius: 6px; font-size: 0.8rem; font-weight: 600;
+      border: 1px solid #4c7084;
+    }
+    .nav-link:hover { background: #4c7084; }
+
+    .container {
+      display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px;
+      padding: 18px 22px; flex: 1;
+    }
+    .panel {
+      background: var(--bg-panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 13px;
+    }
+    .panel h2 { font-size: 0.9rem; text-transform: uppercase; color: var(--accent-blue); letter-spacing: 0.5px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { display: block; font-size: 0.76rem; color: var(--text-muted); margin-bottom: 5px; font-weight: 600; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%; background: var(--bg-card); color: var(--text-main);
+      border: 1px solid #4c7084; border-radius: 6px; padding: 8px 10px; font-size: 0.84rem;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent-blue); cursor: pointer; }
+
+    .sensor-box {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px;
+    }
+    .sensor-header { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 6px; }
+    .g-badge { font-weight: 800; color: var(--accent-green); }
+    .g-badge.danger { color: var(--accent-red); }
+
+    .checkbox-row {
+      display: flex; align-items: center; gap: 10px; background: rgba(168, 85, 247, 0.12);
+      border: 1px solid rgba(168, 85, 247, 0.35); padding: 9px 12px; border-radius: 7px;
+      font-size: 0.82rem; color: #e9d5ff; cursor: pointer;
+    }
+    .checkbox-row input { width: 16px; height: 16px; accent-color: var(--accent-purple); }
+
+    .btn-group { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin-top: 4px; }
+    button {
+      cursor: pointer; border: none; border-radius: 7px; padding: 11px 14px;
+      font-size: 0.84rem; font-weight: 700; transition: filter 0.15s;
+    }
+    button:hover { filter: brightness(1.12); }
+    .btn-send { background: linear-gradient(135deg, #b34c28, #5d312e); color: #fff; }
+    .btn-swarm { background: linear-gradient(135deg, #648697, #0f3d5a); color: #fff; }
+
+    #mini-map { height: 270px; width: 100%; border-radius: 8px; border: 1px solid #4c7084; }
+    .preset-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+    .preset-btn {
+      background: var(--bg-card); color: #cbd5e1; border: 1px solid #4c7084;
+      padding: 5px 9px; font-size: 0.74rem; border-radius: 5px; font-weight: 600;
+    }
+    .preset-btn:hover { border-color: var(--accent-blue); color: #fff; }
+
+    pre {
+      background: #061926; border: 1px solid #144869; border-radius: 8px;
+      padding: 12px; font-family: Consolas, monospace; font-size: 0.78rem;
+      color: #a8bfc8; overflow-x: auto; flex: 1; min-height: 170px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>PRUEBA DE REPORTES Y SENSORES — ALERTA CAYMA</h1>
+    <span>Prueba cómo se envían las emergencias desde un celular hacia el mapa central</span>
+  </div>
+  <a href="/panel-control" target="_blank" class="nav-link">Ver Mapa de Emergencias ↗</a>
+</header>
+
+<div class="container">
+  <!-- COLUMNA IZQUIERDA: CONTROLES DE PARAMETROS -->
+  <section class="panel">
+    <h2>1. Datos de la Emergencia y del Celular</h2>
+
+    <div class="grid-2">
+      <div>
+        <label>Tipo de Incidente</label>
+        <select id="tipo" onchange="actualizarDescripcionBase()">
+          <option value="medica">Accidente Vehicular / Emergencia Médica</option>
+          <option value="sismo">Sismo / Colapso Estructural</option>
+          <option value="deslizamiento">Huaico / Desborde Torrentera</option>
+          <option value="incendio">Incendio Urbano / Forestal</option>
+          <option value="seguridad">Seguridad / Rescate Ciudadano</option>
+          <option value="sos_critico">SOS Crítico (Riesgo Vital)</option>
+        </select>
+      </div>
+      <div>
+        <label>Nombre o ID del Celular</label>
+        <input type="text" id="usuario_id" value="android_sensor_cayma_01" />
+      </div>
+    </div>
+
+    <div>
+      <label>¿Qué está pasando? (Descripción del reporte o Nota de Voz IA)</label>
+      <textarea id="descripcion" rows="2">Colisión vehicular en Av. Cayma cerca a Torrentera Chullo, personas atrapadas requieren ambulancia</textarea>
+    </div>
+
+    <!-- EVIDENCIA MULTIMEDIA RAPIDA: NOTA DE VOZ IA (5s) + FOTO -->
+    <div class="sensor-box" style="border-color:#0284c7;">
+      <div class="sensor-header">
+        <strong style="color:#38bdf8;">🎙️📸 Evidencia Multimedia Rápida (Voz IA + Foto)</strong>
+        <span id="media-status" style="font-size:0.72rem; color:#94a3b8;">Listo para capturar</span>
+      </div>
+      <div class="grid-2">
+        <button style="background:#0284c7; color:#fff; padding:8px;" onclick="grabarNotaVozIA()">
+          🎙️ Grabar Nota de Voz SOS (5s IA)
+        </button>
+        <button style="background:#0d9488; color:#fff; padding:8px;" onclick="adjuntarFotoEvidencia()">
+          📸 Adjuntar Foto de Emergencia
+        </button>
+      </div>
+      <div id="foto-preview-box" style="display:none; margin-top:8px; align-items:center; gap:10px;">
+        <img id="foto-preview-img" src="" alt="Evidencia" style="height:56px; border-radius:6px; border:1px solid #38bdf8;" />
+        <small style="color:#4ade80;">✓ Foto de evidencia adjunta al paquete SOS</small>
+      </div>
+    </div>
+
+    <!-- FICHA MEDICA DE EMERGENCIA DEL CIUDADANO -->
+    <div class="sensor-box" style="border-color:#f43f5e;">
+      <div class="sensor-header">
+        <strong style="color:#fda4af;">🏥 Ficha Médica de Emergencia y Contactos Familiares</strong>
+        <span style="font-size:0.71rem; color:#fecdd3;">Para ambulancias y rescatistas</span>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <div>
+          <label>Tipo de Sangre</label>
+          <select id="tipo_sangre">
+            <option value="O+">O+ (Universal común)</option>
+            <option value="O-">O- (Donante universal)</option>
+            <option value="A+">A+</option>
+            <option value="B+">B+</option>
+            <option value="AB+">AB+</option>
+          </select>
+        </div>
+        <div>
+          <label>Persona Vulnerable en Casa</label>
+          <select id="persona_vulnerable">
+            <option value="Adulto mayor / Silla de ruedas">Adulto mayor / Silla de ruedas</option>
+            <option value="Persona con discapacidad motora">Persona con discapacidad motora</option>
+            <option value="Niños pequeños / Gestante">Niños pequeños / Gestante</option>
+            <option value="Ninguna">Ninguna</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>Alergias o Condiciones Médicas</label>
+          <input type="text" id="alergias" value="Hipertensión, alergia a penicilina" />
+        </div>
+        <div>
+          <label>3 Contactos de Confianza (WhatsApp/SMS)</label>
+          <input type="text" id="contactos_emergencia" value="51959111222, 51959333444, 51959555666" />
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDER DE ACELEROMETRO (IMPACTO / SISMO) -->
+    <div class="sensor-box">
+      <div class="sensor-header">
+        <span>Fuerza del golpe o temblor (Sensor de movimiento):</span>
+        <span id="g-val" class="g-badge">0.15 G (Reposo)</span>
+      </div>
+      <input type="range" id="g-slider" min="0" max="3.0" step="0.05" value="0.15" oninput="actualizarGForce(this.value)" />
+      <small style="color:var(--text-muted); font-size:0.72rem;">Si pasa de <b>1.35 G</b>, el celular envía la alerta solo sin tocar la pantalla.</small>
+    </div>
+
+    <!-- SLIDER DE BATERIA Y MODO MESH -->
+    <div class="grid-2">
+      <div class="sensor-box">
+        <div class="sensor-header">
+          <span>Batería del Teléfono:</span>
+          <b id="bat-val" style="color:var(--accent-blue);">75%</b>
+        </div>
+        <input type="range" id="bateria" min="1" max="100" value="75" oninput="document.getElementById('bat-val').textContent = this.value + '%'" />
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="mesh_offline" />
+        <div>
+          <strong>Enviar sin Internet (Bluetooth cercano)</strong>
+          <div style="font-size:0.71rem; color:#c084fc;">Simular que no hay señal ni datos móviles</div>
+        </div>
+      </label>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn-send" onclick="emitirAlertaControlada()">🚨 Enviar Reporte SOS Completo</button>
+      <button class="btn-swarm" onclick="emitirEnjambre()">👥 Simular 3 Vecinos (Enjambre)</button>
+    </div>
+
+    <!-- BOTON ESTOY A SALVO + RESCATE NOCTURNO MORSE + SMS 2G + TELEGRAM -->
+    <div class="grid-2">
+      <button style="background:#16a34a; color:#fff; padding:10px; border:1px solid #4ade80;" onclick="enviarEstoyASalvo()">
+        ✅ Estoy a Salvo (Avisar a 3 Contactos)
+      </button>
+      <button id="btn-morse" style="background:#ca8a04; color:#fff; padding:10px; border:1px solid #fde047;" onclick="toggleModoRescateNocturno()">
+        🔦 Modo Rescate Nocturno (Morse S-O-S)
+      </button>
+    </div>
+    <div class="grid-2">
+      <button style="background:#0284c7; color:#fff; padding:9px;" onclick="simularBotonTelegramDespacho()">
+        ✈️ Bot Telegram: [ 🚓 Despachar Unidad ]
+      </button>
+      <button style="background:#7c3aed; color:#fff; padding:9px;" onclick="dispararSms2gEmergencia()">
+        📟 Enviar SMS 2G sin Internet (Coordenadas)
+      </button>
+    </div>
+
+    <!-- PANEL DE INTEGRACION BIDIRECCIONAL CON WHATSAPP -->
+    <div class="sensor-box" style="border-color:#22c55e; background:rgba(22, 163, 74, 0.10);">
+      <div class="sensor-header">
+        <strong style="color:#4ade80;">📲 3. Conexión Bidireccional con WhatsApp</strong>
+        <span style="font-size:0.72rem; color:#86efac;">Webhook + Enlace Directo GPS</span>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <div>
+          <label>Celular WhatsApp del Vecino</label>
+          <input type="text" id="wa_telefono" value="51959123456" />
+        </div>
+        <div>
+          <label>Nombre en WhatsApp</label>
+          <input type="text" id="wa_nombre" value="María Quispe (Cayma)" />
+        </div>
+      </div>
+      <div style="margin-bottom:8px;">
+        <label>Mensaje desde/hacia WhatsApp (usa <b>#id mensaje</b> para responder al chat de una alerta)</label>
+        <input type="text" id="wa_mensaje" value="Auxilio, se desbordó la torrentera cerca a mi casa en Acequia Alta" />
+      </div>
+      <div class="grid-2">
+        <button style="background:#16a34a; color:#fff; padding:9px;" onclick="simularMensajeEntranteWhatsApp()">
+          📥 Simular Mensaje Entrante de WhatsApp
+        </button>
+        <button style="background:#0d9488; color:#fff; padding:9px;" onclick="abrirUltimoEnlaceWhatsApp()">
+          📲 Abrir Alerta en WhatsApp (wa.me) ↗
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLUMNA DERECHA: SELECTOR GPS EN MAPA Y RESPUESTA JSON -->
+  <section class="panel">
+    <h2>2. Ubicación en Cayma (Haz clic en el mapa o elige un lugar)</h2>
+
+    <div class="preset-bar">
+      <button class="preset-btn" onclick="fijarPunto(-16.3425, -71.5467)">Plaza de Cayma</button>
+      <button class="preset-btn" onclick="fijarPunto(-16.3642, -71.5476)">Torrentera Chullo</button>
+      <button class="preset-btn" onclick="fijarPunto(-16.3518, -71.5472)">Av. Cayma / Acequia Alta</button>
+      <button class="preset-btn" onclick="fijarPunto(-16.3740, -71.5318)">Límite Alto Selva Alegre</button>
+    </div>
+
+    <div id="mini-map"></div>
+
+    <div class="grid-2">
+      <div>
+        <label>Latitud GPS</label>
+        <input type="number" id="lat" step="0.0001" value="-16.3518" onchange="moverMarcadorDesdeInputs()" />
+      </div>
+      <div>
+        <label>Longitud GPS</label>
+        <input type="number" id="lng" step="0.0001" value="-71.5472" onchange="moverMarcadorDesdeInputs()" />
+      </div>
+    </div>
+
+    <div>
+      <label>Confirmación del Sistema Central</label>
+      <pre id="json-output">// Ajusta los parámetros y pulsa "Enviar Reporte de Prueba"...</pre>
+    </div>
+
+    <!-- PANEL MULTI-API DE FENOMENOS NATURALES Y HOSPITALES EN TIEMPO REAL -->
+    <div class="sensor-box" style="border-color:#38bdf8; background:rgba(2, 132, 199, 0.12);">
+      <div class="sensor-header">
+        <strong style="color:#38bdf8;">🌋🌧️🏥 4. Multi-API: Fenómenos Naturales y Hospitales Cercanos</strong>
+        <span style="font-size:0.71rem; color:#bae6fd;">IGP • USGS • EMSC • Open-Meteo • GloFAS • CAMS • OSM</span>
+      </div>
+      <div class="preset-bar" style="margin-bottom:8px;">
+        <button class="preset-btn" style="background:#b91c1c; color:#fff;" onclick="simularFenomenoDesdeLab('sismo')">🌋 Sismo IGP M5.6</button>
+        <button class="preset-btn" style="background:#0284c7; color:#fff;" onclick="simularFenomenoDesdeLab('lluvia_huaico')">🌧️ Lluvia + Huaico</button>
+        <button class="preset-btn" style="background:#d97706; color:#fff;" onclick="simularFenomenoDesdeLab('ceniza_volcanica')">🌫️ Ceniza Volcán Misti</button>
+        <button class="preset-btn" style="background:#7c3aed; color:#fff;" onclick="simularFenomenoDesdeLab('tormenta_electrica')">⛈️ Tormenta Eléctrica</button>
+        <button class="preset-btn" style="background:#0d9488; color:#fff;" onclick="simularFenomenoDesdeLab('helada_viento')">❄️ Helada / Viento</button>
+      </div>
+      <div class="grid-2">
+        <button style="background:#0369a1; color:#fff; padding:9px;" onclick="consultarFenomenosEnVivoLab()">
+          📡 Consultar APIs Fenómenos en Vivo
+        </button>
+        <button style="background:#10b981; color:#042414; padding:9px;" onclick="buscarHospitalesCercanosLab()">
+          🏥 Buscar Hospitales Cercanos al Pin GPS
+        </button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  const miniMap = L.map('mini-map').setView([-16.3518, -71.5472], 14);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap'
+  }).addTo(miniMap);
+
+  let pin = L.marker([-16.3518, -71.5472], { draggable: true }).addTo(miniMap);
+
+  pin.on('dragend', () => {
+    const pos = pin.getLatLng();
+    document.getElementById('lat').value = pos.lat.toFixed(5);
+    document.getElementById('lng').value = pos.lng.toFixed(5);
+  });
+
+  miniMap.on('click', (e) => {
+    fijarPunto(e.latlng.lat, e.latlng.lng);
+  });
+
+  function fijarPunto(lat, lng) {
+    document.getElementById('lat').value = Number(lat).toFixed(5);
+    document.getElementById('lng').value = Number(lng).toFixed(5);
+    pin.setLatLng([lat, lng]);
+    miniMap.panTo([lat, lng]);
+  }
+
+  function moverMarcadorDesdeInputs() {
+    const lat = parseFloat(document.getElementById('lat').value);
+    const lng = parseFloat(document.getElementById('lng').value);
+    if (!isNaN(lat) && !isNaN(lng)) {
+      pin.setLatLng([lat, lng]);
+      miniMap.panTo([lat, lng]);
+    }
+  }
+
+  function actualizarGForce(val) {
+    const g = parseFloat(val);
+    const badge = document.getElementById('g-val');
+    if (g > 1.35) {
+      badge.textContent = `${g.toFixed(2)} G (ENVÍO AUTOMÁTICO POR GOLPE/TEMBLOR)`;
+      badge.classList.add('danger');
+      document.getElementById('tipo').value = 'sismo';
+      document.getElementById('descripcion').value = `Impacto / sacudida fuerte detectada por acelerómetro móvil (${g.toFixed(2)} G)`;
+    } else {
+      badge.textContent = `${g.toFixed(2)} G (Normal)`;
+      badge.classList.remove('danger');
+    }
+  }
+
+  function actualizarDescripcionBase() {
+    const ejemplos = {
+      medica: "Colisión vehicular en Av. Cayma cerca a Torrentera Chullo, personas atrapadas requieren ambulancia",
+      sismo: "Movimiento telúrico fuerte percibido en Cayma, caída de mampostería",
+      deslizamiento: "Incremento brusco de caudal y lodo en torrentera, riesgo de desborde",
+      incendio: "Fuego activo y humo denso en inmueble urbano, riesgo de propagación",
+      seguridad: "Persona atrapada en zona de difícil acceso, requiere rescate",
+      sos_critico: "Emergencia crítica con riesgo vital inmediato, solicito auxilio urgente"
+    };
+    const tipo = document.getElementById('tipo').value;
+    document.getElementById('descripcion').value = ejemplos[tipo] || "";
+  }
+
+  async function enviarPaquete(payload) {
+    const resp = await fetch('/api/v1/alertas/sos', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    return await resp.json();
+  }
+
+  let ultimoLinkWhatsApp = null;
+  let ultimaAlertaId = null;
+  let fotoEvidenciaBase64 = null;
+  let audioTranscripcionIA = null;
+  let rescateNocturnoTimer = null;
+
+  function generarFotoEvidenciaSvgBase64(tipo) {
+    const titulo = tipo.toUpperCase();
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="220">
+      <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#7f1d1d"/>
+          <stop offset="100%" stop-color="#0f172a"/>
+        </linearGradient>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#g)"/>
+      <circle cx="350" cy="55" r="32" fill="#ef4444" opacity="0.35"/>
+      <text x="20" y="42" fill="#f87171" font-family="Segoe UI, sans-serif" font-size="18" font-weight="bold">📸 EVIDENCIA EN VIVO — CAYMA AREQUIPA</text>
+      <text x="20" y="76" fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="22" font-weight="bold">EMERGENCIA: ${titulo}</text>
+      <text x="20" y="112" fill="#cbd5e1" font-family="Consolas, monospace" font-size="14">GPS: ${document.getElementById('lat').value}, ${document.getElementById('lng').value}</text>
+      <text x="20" y="142" fill="#fde047" font-family="Consolas, monospace" font-size="14">VERIFICADO POR CAMARA MOVIL + IA</text>
+      <rect x="20" y="166" width="380" height="32" rx="6" fill="#dc2626"/>
+      <text x="34" y="187" fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="14" font-weight="bold">PRIORIDAD COE: REQUIERE UNIDAD DE RESCATE</text>
+    </svg>`;
+    return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+  }
+
+  function adjuntarFotoEvidencia() {
+    const tipo = document.getElementById('tipo').value;
+    fotoEvidenciaBase64 = generarFotoEvidenciaSvgBase64(tipo);
+    document.getElementById('foto-preview-img').src = fotoEvidenciaBase64;
+    document.getElementById('foto-preview-box').style.display = 'flex';
+    document.getElementById('media-status').textContent = '📸 Foto adjunta lista';
+  }
+
+  async function grabarNotaVozIA() {
+    const status = document.getElementById('media-status');
+    status.textContent = '🎙️ Grabando 5s y transcribiendo con IA...';
+    const ejemplosVoz = {
+      deslizamiento: "¡Auxilio! Se está inundando la Av. Ejército y baja lodo por la torrentera Chullo, hay un adulto mayor atrapado",
+      sismo: "¡Temblor fuerte en Cayma! Se cayó un muro de sillar y hay cables eléctricos sueltos en la calle",
+      incendio: "¡Hay fuego y mucho humo negro saliendo de una vivienda en Buenos Aires de Cayma, vengan bomberos!",
+      medica: "¡Choque fuerte en la avenida, hay un herido sangrando y necesitamos ambulancia urgente!",
+      seguridad: "¡Están asaltando en grupo cerca al parque, necesitamos patrullero de Serenazgo urgente!",
+      sos_critico: "¡Emergencia crítica, estamos atrapados y necesitamos rescate inmediato!"
+    };
+    const tipo = document.getElementById('tipo').value;
+    const textoVoz = ejemplosVoz[tipo] || ejemplosVoz.deslizamiento;
+    audioTranscripcionIA = textoVoz;
+    document.getElementById('descripcion').value = textoVoz;
+
+    try {
+      const resp = await fetch('/api/v1/alertas/transcribir-voz', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ transcripcion_voz: textoVoz, tipo_sugerido: tipo })
+      });
+      const data = await resp.json();
+      status.textContent = `✓ IA clasificó: ${data.tipo_detectado.toUpperCase()} (${Math.round(data.confianza_ia * 100)}%)`;
+      document.getElementById('json-output').textContent = JSON.stringify(data, null, 2);
+    } catch (e) {
+      status.textContent = '✓ Nota de voz transcrita localmente';
+    }
+  }
+
+  async function emitirAlertaControlada() {
+    const out = document.getElementById('json-output');
+    out.textContent = "Transmitiendo paquete al backend...";
+
+    const payload = {
+      usuario_id: document.getElementById('usuario_id').value,
+      nombre_usuario: document.getElementById('wa_nombre') ? document.getElementById('wa_nombre').value : "Vecino Cayma",
+      distrito: "Cayma",
+      sector_referencia: "Torrentera El Chullo / Av. Cayma",
+      latitud: parseFloat(document.getElementById('lat').value),
+      longitud: parseFloat(document.getElementById('lng').value),
+      tipo: document.getElementById('tipo').value,
+      descripcion: document.getElementById('descripcion').value,
+      nivel_bateria: parseInt(document.getElementById('bateria').value, 10),
+      origen_offline_mesh: document.getElementById('mesh_offline').checked,
+      tipo_sangre: document.getElementById('tipo_sangre').value,
+      persona_vulnerable_hogar: document.getElementById('persona_vulnerable').value,
+      alergias_condiciones: document.getElementById('alergias').value,
+      contactos_emergencia: document.getElementById('contactos_emergencia').value,
+      foto_base64: fotoEvidenciaBase64,
+      audio_transcripcion: audioTranscripcionIA
+    };
+
+    try {
+      const data = await enviarPaquete(payload);
+      if (data.whatsapp_link) ultimoLinkWhatsApp = data.whatsapp_link;
+      if (data.alerta_id) {
+        ultimaAlertaId = data.alerta_id;
+        document.getElementById('wa_mensaje').value = `#${data.alerta_id.slice(0, 8)} Ya estamos saliendo con linternas y botiquín hacia tu ubicación`;
+      }
+      out.textContent = JSON.stringify(data, null, 2);
+    } catch (e) {
+      out.textContent = "Error de conexión: " + e;
+    }
+  }
+
+  async function enviarEstoyASalvo() {
+    const out = document.getElementById('json-output');
+    out.textContent = "Enviando Pase de Lista 'Estoy a Salvo' a contactos familiares y COE...";
+    const payload = {
+      usuario_id: document.getElementById('usuario_id').value,
+      nombre_usuario: document.getElementById('wa_nombre').value || "María Quispe",
+      telefono: document.getElementById('wa_telefono').value || "51959123456",
+      distrito: "Cayma",
+      latitud: parseFloat(document.getElementById('lat').value),
+      longitud: parseFloat(document.getElementById('lng').value),
+      nivel_bateria: parseInt(document.getElementById('bateria').value, 10),
+      contactos_emergencia: document.getElementById('contactos_emergencia').value,
+      mensaje: "¡Estoy bien y en zona segura en Arequipa!"
+    };
+    try {
+      const resp = await fetch('/api/v1/alertas/estoy-a-salvo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      out.textContent = JSON.stringify(data, null, 2);
+      if (data.whatsapp_familiar_link) {
+        window.open(data.whatsapp_familiar_link, '_blank', 'noopener');
+      }
+    } catch (e) {
+      out.textContent = "Error reportando Estoy a Salvo: " + e;
+    }
+  }
+
+  function toggleModoRescateNocturno() {
+    const btn = document.getElementById('btn-morse');
+    if (rescateNocturnoTimer) {
+      clearInterval(rescateNocturnoTimer);
+      rescateNocturnoTimer = null;
+      document.body.style.boxShadow = 'none';
+      btn.textContent = '🔦 Modo Rescate Nocturno (Morse S-O-S)';
+      return;
+    }
+    // Patron Morse S-O-S: 3 cortos, 3 largos, 3 cortos + pitido agudo de rescate
+    const patronSos = [180, 180, 180, 420, 420, 420, 180, 180, 180];
+    let paso = 0;
+    btn.textContent = '🚨 DETENER BALIZA MORSE S-O-S';
+    rescateNocturnoTimer = setInterval(() => {
+      const dur = patronSos[paso % patronSos.length];
+      paso++;
+      document.body.style.boxShadow = 'inset 0 0 90px 35px rgba(255, 255, 255, 0.92)';
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(2800, ctx.currentTime); // Pitido agudo de rescate
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + (dur / 1000));
+      } catch (_) {}
+      setTimeout(() => { document.body.style.boxShadow = 'none'; }, dur);
+    }, 520);
+  }
+
+  async function simularBotonTelegramDespacho() {
+    const out = document.getElementById('json-output');
+    if (!ultimaAlertaId) {
+      await emitirAlertaControlada();
+    }
+    const resp = await fetch('/api/v1/alertas/telegram/webhook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        callback_query: {
+          from: { id: 777, first_name: "Brigada Serenazgo Telegram" },
+          data: `DESPACHAR:${ultimaAlertaId}`
+        }
+      })
+    });
+    const data = await resp.json();
+    out.textContent = JSON.stringify(data, null, 2);
+  }
+
+  function dispararSms2gEmergencia() {
+    const lat = document.getElementById('lat').value;
+    const lng = document.getElementById('lng').value;
+    const sangre = document.getElementById('tipo_sangre').value;
+    const vuln = document.getElementById('persona_vulnerable').value;
+    const bat = document.getElementById('bateria').value;
+    const contactos = (document.getElementById('contactos_emergencia').value || '51959000111').split(',')[0].trim();
+    const smsTxt = `SOS 2G AREQUIPA (${document.getElementById('tipo').value.toUpperCase()}): ${document.getElementById('descripcion').value}. Sangre:${sangre} Vuln:${vuln} Bat:${bat}% GPS: https://maps.google.com/?q=${lat},${lng}`;
+    document.getElementById('json-output').textContent = JSON.stringify({
+      modo: "SMS_2G_EMERGENCIA_SIN_INTERNET",
+      destino: contactos,
+      mensaje_sms: smsTxt,
+      uri_nativo: `smsto:${contactos}?body=${encodeURIComponent(smsTxt)}`
+    }, null, 2);
+    window.location.href = `sms:${contactos}?body=${encodeURIComponent(smsTxt)}`;
+  }
+
+  async function simularMensajeEntranteWhatsApp() {
+    const out = document.getElementById('json-output');
+    out.textContent = "Enviando mensaje entrante al Webhook de WhatsApp...";
+    const payload = {
+      telefono: document.getElementById('wa_telefono').value,
+      nombre_remitente: document.getElementById('wa_nombre').value,
+      mensaje: document.getElementById('wa_mensaje').value,
+      latitud: parseFloat(document.getElementById('lat').value),
+      longitud: parseFloat(document.getElementById('lng').value),
+      distrito: "Cayma"
+    };
+    try {
+      const resp = await fetch('/api/v1/alertas/whatsapp/webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      if (data.alerta && data.alerta.whatsapp_link) {
+        ultimoLinkWhatsApp = data.alerta.whatsapp_link;
+      }
+      out.textContent = JSON.stringify(data, null, 2);
+    } catch (e) {
+      out.textContent = "Error en webhook WhatsApp: " + e;
+    }
+  }
+
+  function abrirUltimoEnlaceWhatsApp() {
+    if (ultimoLinkWhatsApp) {
+      window.open(ultimoLinkWhatsApp, '_blank', 'noopener');
+      return;
+    }
+    const lat = parseFloat(document.getElementById('lat').value);
+    const lng = parseFloat(document.getElementById('lng').value);
+    const desc = document.getElementById('descripcion').value;
+    const tel = (document.getElementById('wa_telefono').value || '51959000111').replace(/\D/g, '');
+    const txt = encodeURIComponent(`🚨 *ALERTA SOS AREQUIPA*\nDetalle: ${desc}\n📍 Ubicación GPS: https://maps.google.com/?q=${lat},${lng}`);
+    window.open(`https://wa.me/${tel}?text=${txt}`, '_blank', 'noopener');
+  }
+
+  async function consultarFenomenosEnVivoLab() {
+    const out = document.getElementById('json-output');
+    const lat = parseFloat(document.getElementById('lat').value);
+    const lng = parseFloat(document.getElementById('lng').value);
+    out.textContent = "Consultando APIs en paralelo (IGP, USGS, EMSC, Open-Meteo, GloFAS Ríos, CAMS Ceniza Volcánica, NASA EONET)...";
+    try {
+      const resp = await fetch(`/api/v1/alertas/fenomenos-naturales?lat=${lat}&lng=${lng}`);
+      const data = await resp.json();
+      if (data.whatsapp_alerta_link) ultimoLinkWhatsApp = data.whatsapp_alerta_link;
+      out.textContent = JSON.stringify(data, null, 2);
+    } catch (e) {
+      out.textContent = "Error consultando fenómenos naturales: " + e;
+    }
+  }
+
+  async function simularFenomenoDesdeLab(tipo) {
+    const out = document.getElementById('json-output');
+    const lat = parseFloat(document.getElementById('lat').value);
+    const lng = parseFloat(document.getElementById('lng').value);
+    out.textContent = `Activando detección en tiempo real de fenómeno natural: ${tipo.toUpperCase()}...`;
+    try {
+      const resp = await fetch('/api/v1/alertas/fenomenos-naturales/simular', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tipo_fenomeno: tipo, latitud: lat, longitud: lng })
+      });
+      const data = await resp.json();
+      if (data.whatsapp_alerta_link) ultimoLinkWhatsApp = data.whatsapp_alerta_link;
+      out.textContent = JSON.stringify(data, null, 2);
+    } catch (e) {
+      out.textContent = "Error simulando fenómeno: " + e;
+    }
+  }
+
+  async function buscarHospitalesCercanosLab() {
+    const out = document.getElementById('json-output');
+    const lat = parseFloat(document.getElementById('lat').value);
+    const lng = parseFloat(document.getElementById('lng').value);
+    out.textContent = "Consultando Hospitales y Centros de Salud cercanos (MINSA/EsSalud + Overpass OSM API + OSRM Route API)...";
+    try {
+      const resp = await fetch(`/api/v1/alertas/centros-salud?lat=${lat}&lng=${lng}`);
+      const data = await resp.json();
+      if (data.hospital_mas_cercano && data.hospital_mas_cercano.whatsapp_link) {
+        ultimoLinkWhatsApp = data.hospital_mas_cercano.whatsapp_link;
+      }
+      out.textContent = JSON.stringify(data, null, 2);
+    } catch (e) {
+      out.textContent = "Error consultando hospitales cercanos: " + e;
+    }
+  }
+
+  async function emitirEnjambre() {
+    const out = document.getElementById('json-output');
+    out.textContent = "Emitiendo ráfaga de 3 testigos cercanos (< 250m) para correlación IA...";
+    const baseLat = parseFloat(document.getElementById('lat').value);
+    const baseLng = parseFloat(document.getElementById('lng').value);
+
+    const resultados = [];
+    for (let i = 1; i <= 3; i++) {
+      const payload = {
+        usuario_id: `testigo_cercano_0${i}`,
+        latitud: baseLat + (i * 0.0004),
+        longitud: baseLng - (i * 0.0003),
+        tipo: document.getElementById('tipo').value,
+        descripcion: document.getElementById('descripcion').value + ` (Reporte testigo #${i})`,
+        nivel_bateria: 80 - (i * 12),
+        origen_offline_mesh: i === 3
+      };
+      resultados.push(await enviarPaquete(payload));
+    }
+    out.textContent = JSON.stringify({
+      prueba: "CORRELACION_ENJAMBRE_COMPLETADA",
+      ultimo_registro: resultados[resultados.length - 1]
+    }, null, 2);
+  }
+</script>
+</body>
+</html>

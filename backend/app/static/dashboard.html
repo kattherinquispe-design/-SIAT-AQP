@@ -1,0 +1,1988 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIAT-AQP — Centro de Emergencias (Panel Administrativo COE)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,700;0,800;1,700;1,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+  <style>
+    :root {
+      --bg-dark: #16181A;
+      --bg-sidebar: #141618;
+      --bg-surface: #1F2225;
+      --bg-card: #25282C;
+      --border-dark: #2E3237;
+      --gold: #C8A45D;
+      --gold-soft: rgba(200, 164, 93, 0.16);
+      --bronze: #6B421D;
+      --bronze-dark: #4E2F13;
+      --cream-bg: #F9F5EE;
+      --cream-card: #EFE9DD;
+      --text-light: #F3F4F6;
+      --text-muted: #9CA3AF;
+      --green-badge: #10B981;
+      --green-bg: rgba(16, 185, 129, 0.16);
+      --danger: #EF4444;
+      --amber: #F59E0B;
+      --blue: #38BDF8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg-dark);
+      color: var(--text-light);
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* =========================================================================
+       1. PANTALLA OBLIGATORIA DE INICIO DE SESION ADMINISTRATIVO (DISEÑO W6)
+       ========================================================================= */
+    .admin-login-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 4000;
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      background: var(--cream-bg);
+      color: #1F1915;
+    }
+    .admin-login-gate.hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 900px) {
+      .admin-login-gate {
+        grid-template-columns: 1fr;
+      }
+      .login-left-visual {
+        display: none !important;
+      }
+    }
+
+    /* COLUMNA IZQUIERDA: SISMOGRAFO ARRIBA + RESCATISTAS ABAJO */
+    .login-left-visual {
+      display: grid;
+      grid-template-rows: 34% 66%;
+      height: 100vh;
+      overflow: hidden;
+      background: #141210;
+    }
+    .seismograph-banner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background:
+        linear-gradient(90deg, rgba(17,12,10,0.45) 0%, rgba(17,12,10,0.12) 100%),
+        url('https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1200&q=80') center/cover no-repeat;
+      border-bottom: 3px solid rgba(200, 164, 93, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    /* Sismografo SVG superpuesto realista */
+    .seismograph-svg-overlay {
+      width: 100%;
+      height: 100%;
+      background:
+        repeating-linear-gradient(0deg, rgba(180,80,60,0.12) 0px, rgba(180,80,60,0.12) 1px, transparent 1px, transparent 18px),
+        repeating-linear-gradient(90deg, rgba(180,80,60,0.12) 0px, rgba(180,80,60,0.12) 1px, transparent 1px, transparent 18px),
+        linear-gradient(135deg, #2A1815 0%, #EFE8DF 40%, #F7F3EC 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .rescuers-hero {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background:
+        linear-gradient(180deg, rgba(12, 16, 24, 0.15) 0%, rgba(12, 16, 24, 0.85) 88%),
+        url('https://images.unsplash.com/photo-1547683905-f686c993aae5?auto=format&fit=crop&w=1200&q=80') center/cover no-repeat;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 36px 38px;
+      color: #FFFFFF;
+    }
+    .rescuers-kicker {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #E5E7EB;
+      margin-bottom: 8px;
+    }
+    .rescuers-title {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 2.35rem;
+      font-weight: 800;
+      line-height: 1.08;
+      color: #FFFFFF;
+      text-shadow: 0 4px 18px rgba(0,0,0,0.65);
+    }
+    .rescuers-title em {
+      color: #D9A05B;
+      font-style: italic;
+      font-weight: 700;
+    }
+    .rescuers-pills {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+    .rescuers-pill {
+      background: rgba(20, 24, 31, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(6px);
+      color: #F9FAFB;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    /* COLUMNA DERECHA: FORMULARIO CREMA Y BRONCE (W6 INICIO DE SESION WEB) */
+    .login-right-form {
+      background: var(--cream-bg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 38px 54px;
+      overflow-y: auto;
+    }
+    .coe-logo-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .coe-brown-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #3B2313;
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.82rem;
+      box-shadow: 0 4px 12px rgba(59, 35, 19, 0.25);
+    }
+    .coe-brand-name {
+      font-family: 'Cinzel', 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+      font-size: 1.38rem;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: #231811;
+      line-height: 1.1;
+    }
+    .coe-brand-sub {
+      font-size: 0.74rem;
+      color: #7C6F64;
+    }
+
+    .login-form-container {
+      max-width: 410px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .login-access-kicker {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      color: #8A5A2B;
+      text-transform: uppercase;
+    }
+    .login-welcome-heading {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 2.15rem;
+      font-weight: 800;
+      color: #1E1610;
+      line-height: 1.1;
+    }
+    .login-welcome-heading em {
+      color: #8A5A2B;
+      font-style: italic;
+      font-weight: 700;
+    }
+    .login-welcome-sub {
+      font-size: 0.84rem;
+      color: #6E6257;
+      margin-bottom: 4px;
+    }
+
+    .w6-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .w6-field label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #2B2119;
+    }
+    .w6-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .w6-input-wrap input, .w6-input-wrap select {
+      width: 100%;
+      padding: 13px 15px;
+      background: #FFFFFF;
+      border: 1px solid #E2D9C8;
+      border-radius: 11px;
+      font-size: 0.88rem;
+      color: #1F1915;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .w6-input-wrap input:focus {
+      outline: none;
+      border-color: #8A5A2B;
+      box-shadow: 0 0 0 3px rgba(138, 90, 43, 0.15);
+    }
+    .w6-show-pass {
+      position: absolute;
+      right: 12px;
+      background: transparent;
+      border: none;
+      color: #6E6257;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .w6-remember-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: #5C5147;
+    }
+    .w6-remember-row a {
+      color: #7A4B21;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .btn-w6-bronze {
+      background: linear-gradient(180deg, #7C4D23 0%, #5E3715 100%);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 11px;
+      padding: 14px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      box-shadow: 0 6px 18px rgba(94, 55, 21, 0.3);
+      transition: filter 0.15s;
+    }
+    .btn-w6-bronze:hover {
+      filter: brightness(1.08);
+    }
+
+    .w6-switch-row {
+      text-align: center;
+      font-size: 0.8rem;
+      color: #6E6257;
+      margin-top: 4px;
+    }
+    .w6-switch-row a {
+      color: #6B421D;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .w6-footer-copy {
+      text-align: center;
+      font-size: 0.74rem;
+      color: #8C7F73;
+    }
+
+    /* =========================================================================
+       2. PANEL ADMINISTRATIVO COE CON BARRA LATERAL IZQUIERDA Y 5 VENTANAS
+       ========================================================================= */
+    .admin-shell {
+      display: grid;
+      grid-template-columns: 242px 1fr;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      background: var(--bg-dark);
+    }
+
+    /* SIDEBAR IZQUIERDO (EXACTO A LA IMAGEN 2) */
+    .coe-sidebar-left {
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-dark);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 14px;
+    }
+    .coe-sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 4px 6px 18px 6px;
+      border-bottom: 1px solid var(--border-dark);
+    }
+    .coe-gold-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--gold);
+      color: #16181A;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+    .coe-sidebar-brand h2 {
+      font-family: 'Cinzel', 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+      font-size: 1.18rem;
+      letter-spacing: 1.4px;
+      color: #F5EFE6;
+      font-weight: 800;
+    }
+    .coe-sidebar-brand span {
+      font-size: 0.71rem;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .coe-nav-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 18px;
+      flex: 1;
+    }
+    .coe-nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: #D1D5DB;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s;
+    }
+    .coe-nav-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: #FFFFFF;
+    }
+    .coe-nav-item.active {
+      background: var(--gold);
+      color: #141618;
+      font-weight: 800;
+      box-shadow: 0 4px 14px rgba(200, 164, 93, 0.3);
+    }
+    .nav-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gold);
+      display: inline-block;
+      margin-right: 8px;
+    }
+    .coe-nav-item.active .nav-dot {
+      background: #141618;
+    }
+
+    .coe-system-box {
+      background: #1B1E21;
+      border: 1px solid var(--border-dark);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.73rem;
+    }
+    .coe-system-box .sys-label {
+      color: var(--gold);
+      font-weight: 800;
+      font-size: 0.67rem;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+    .coe-system-box .sys-status {
+      color: var(--green-badge);
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    /* AREA PRINCIPAL DERECHA */
+    .coe-main-area {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* CABECERA SUPERIOR DEL PANEL */
+    .coe-topbar {
+      background: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border-dark);
+      padding: 13px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .topbar-title-group h1 {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 1.38rem;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+    .topbar-title-group p {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .topbar-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pill-green {
+      background: var(--green-bg);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #34D399;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .pill-gold-btn {
+      background: var(--gold);
+      color: #141618;
+      border: none;
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .pill-dark-btn {
+      background: #25282C;
+      color: #F3F4F6;
+      border: 1px solid #3F444B;
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* CONTENEDOR DE VENTANAS SEPARADAS (SOLO 1 ACTIVA A LA VEZ) */
+    .coe-window {
+      display: none;
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 22px;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .coe-window.active {
+      display: flex;
+    }
+    .coe-window.no-padding {
+      padding: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ESTILOS DE VENTANA 1: RESUMEN Y DISPOSITIVOS CONECTADOS */
+    .kpi-row-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    .coe-kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-dark);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .coe-kpi-card .k-title {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+    .coe-kpi-card .k-num {
+      font-size: 1.85rem;
+      font-weight: 900;
+    }
+    .coe-kpi-card .k-foot {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+    }
+
+    /* ESTILOS DE VENTANA 2: MAPA EN VIVO FULLSCREEN */
+    #map {
+      width: 100%;
+      height: 100%;
+      background: #1C1E21;
+    }
+    /* Filtro oscuro/dorado elegante para las calles de Google Maps sin marca de agua */
+    #map.dark-tactical-tiles .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(185deg) brightness(88%) contrast(95%) sepia(18%);
+    }
+    .map-floating-left {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      z-index: 950;
+      display: flex;
+      gap: 6px;
+    }
+    .map-floating-right {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      z-index: 950;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .map-pill-btn {
+      background: #F3EFE6;
+      color: #18181B;
+      border: 1px solid #D6CFC2;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+    }
+    .map-pill-btn.active {
+      background: var(--gold);
+      color: #141618;
+      border-color: var(--gold);
+    }
+    .map-pill-btn.green-on {
+      background: #064E3B;
+      color: #34D399;
+      border-color: #10B981;
+    }
+    .map-pill-btn.bronze-on {
+      background: #5E3715;
+      color: #FDE68A;
+      border-color: #8A5A2B;
+    }
+
+    .map-guide-card {
+      position: absolute;
+      bottom: 18px;
+      left: 18px;
+      z-index: 950;
+      background: #EAE3D5;
+      color: #1F1915;
+      border-radius: 12px;
+      padding: 13px 16px;
+      min-width: 310px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.45);
+      font-size: 0.75rem;
+    }
+    .map-guide-card h4 {
+      font-size: 0.69rem;
+      letter-spacing: 0.8px;
+      color: #6E6257;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .map-guide-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 14px;
+      font-weight: 600;
+    }
+    .map-coords-chip {
+      position: absolute;
+      bottom: 18px;
+      right: 18px;
+      z-index: 950;
+      background: #F3EFE6;
+      color: #1F1915;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-family: Consolas, monospace;
+      font-size: 0.73rem;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    }
+
+    .route-banner {
+      position: absolute;
+      top: 62px;
+      left: 16px;
+      z-index: 950;
+      background: rgba(20, 22, 24, 0.96);
+      border: 1.5px solid var(--gold);
+      border-radius: 11px;
+      padding: 10px 14px;
+      font-size: 0.78rem;
+      display: none;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+    }
+    .route-banner.visible {
+      display: flex;
+    }
+
+    /* MARCADOR DE IMPACTO Y DISPOSITIVO CON SEÑAL SOS EN EL MAPA */
+    @keyframes impact-pulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.85), 0 0 0 18px rgba(16, 185, 129, 0.35); }
+      70% { box-shadow: 0 0 0 24px rgba(239, 68, 68, 0), 0 0 0 45px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0), 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .sos-impact-marker {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #EF4444;
+      border: 3px solid #FFFFFF;
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: impact-pulse 1.8s infinite;
+    }
+    .sos-impact-marker.en-proceso {
+      background: #D9A05B;
+      color: #141618;
+      animation: none;
+    }
+    .safe-marker {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #10B981;
+      border: 2px solid #FFFFFF;
+      color: #042414;
+      font-weight: 900;
+      font-size: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .base-marker {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1.5px solid #FFFFFF;
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .base-serenazgo { background: #0284C7; }
+    .base-pnp { background: #16A34A; }
+    .base-bomberos { background: #DC2626; }
+    .base-salud { background: #D97706; }
+
+    /* ESTILOS DE VENTANA 3: REPORTES Y NIVEL DE COMPLEJIDAD */
+    .complexity-legend-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .complexity-pill-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-dark);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .case-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-dark);
+      border-left: 5px solid var(--danger);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .case-card.ALTO { border-left-color: var(--amber); }
+    .case-card.MODERADO { border-left-color: var(--blue); }
+
+    .complexity-badge {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+    .complexity-badge.CRITICO {
+      background: rgba(239, 68, 68, 0.22);
+      border: 1px solid #EF4444;
+      color: #FCA5A5;
+    }
+    .complexity-badge.ALTO {
+      background: rgba(245, 158, 11, 0.22);
+      border: 1px solid #F59E0B;
+      color: #FDE68A;
+    }
+    .complexity-badge.MODERADO {
+      background: rgba(56, 189, 248, 0.2);
+      border: 1px solid #38BDF8;
+      color: #BAE6FD;
+    }
+
+    .case-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px 14px;
+      background: #16181A;
+      border: 1px solid var(--border-dark);
+      padding: 11px 13px;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+    .case-meta-grid b {
+      color: #FFFFFF;
+    }
+
+    .btn-action {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* MODAL DE CHAT BIDIRECCIONAL */
+    .chat-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 3500;
+    }
+    .chat-modal-backdrop.open {
+      display: flex;
+    }
+    .chat-modal {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--gold);
+      border-radius: 14px;
+      width: 480px;
+      max-width: 94vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+  </style>
+</head>
+<body>
+
+<!-- =========================================================================
+     1. PANTALLA DE INICIO DE SESION ADMINISTRATIVO (DISEÑO W6 DE TU IMAGEN)
+     ========================================================================= -->
+<div id="admin-login-gate" class="admin-login-gate">
+  <!-- MITAD IZQUIERDA: SISMOGRAFO + RESCATISTAS -->
+  <div class="login-left-visual">
+    <div class="seismograph-banner">
+      <div class="seismograph-svg-overlay">
+        <svg viewBox="0 0 600 170" width="100%" height="100%" preserveAspectRatio="none">
+          <!-- Circulos epicentro rojos -->
+          <circle cx="470" cy="45" r="18" stroke="#DC2626" stroke-width="1.5" fill="none" opacity="0.65"/>
+          <circle cx="470" cy="45" r="36" stroke="#DC2626" stroke-width="1.2" fill="none" opacity="0.45"/>
+          <circle cx="470" cy="45" r="58" stroke="#DC2626" stroke-width="1" fill="none" opacity="0.3"/>
+          <!-- Trazo de sismografo -->
+          <path d="M0 95 L90 95 L110 88 L125 104 L140 75 L155 120 L168 45 L180 148 L192 22 L204 156 L216 15 L228 160 L240 28 L252 142 L265 50 L278 125 L292 72 L308 108 L325 86 L345 98 L370 92 L410 95 L435 80 L450 115 L465 55 L480 135 L495 75 L515 95 L600 95"
+                stroke="#18181B" stroke-width="2.6" fill="none" stroke-linejoin="round"/>
+          <!-- Aguja metalica del sismografo -->
+          <line x1="25" y1="20" x2="216" y2="62" stroke="#52525B" stroke-width="6" stroke-linecap="round"/>
+          <line x1="216" y1="62" x2="216" y2="85" stroke="#27272A" stroke-width="2.5"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="rescuers-hero">
+      <div class="rescuers-kicker">CENTRO DE OPERACIONES DE EMERGENCIA</div>
+      <div class="rescuers-title">
+        Protegiendo a Arequipa,<br>
+        <em>en tiempo real</em>
+      </div>
+      <div class="rescuers-pills">
+        <span class="rescuers-pill">Sismos en vivo</span>
+        <span class="rescuers-pill">Hospitales</span>
+        <span class="rescuers-pill">Rutas seguras</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MITAD DERECHA: FORMULARIO CREMA Y BRONCE -->
+  <div class="login-right-form">
+    <div class="coe-logo-row">
+      <div class="coe-brown-icon">
+        <span>COE</span>
+        <svg width="26" height="8" viewBox="0 0 36 10" fill="none">
+          <path d="M1 5H10L14 1L19 9L24 3L27 6H35" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="coe-brand-name">SIAT-AQP</div>
+        <div class="coe-brand-sub">Centro de Emergencias · Arequipa</div>
+      </div>
+    </div>
+
+    <div class="login-form-container">
+      <div class="login-access-kicker" id="w6-kicker">ACCESO AL PANEL ADMINISTRATIVO</div>
+      <div class="login-welcome-heading" id="w6-heading">Bienvenido <em>de nuevo</em></div>
+      <div class="login-welcome-sub" id="w6-sub">Ingresa para ver los reportes de los dispositivos conectados y el mapa en vivo.</div>
+
+      <!-- CAMPO EXTRA SOLO EN REGISTRO -->
+      <div class="w6-field" id="w6-field-nombre" style="display:none;">
+        <label>Nombre y cargo del operador</label>
+        <div class="w6-input-wrap">
+          <input type="text" id="w6-nombre" placeholder="Ej. Cmdte. Juan Pérez — Operador COE" />
+        </div>
+      </div>
+
+      <div class="w6-field">
+        <label>Correo o celular</label>
+        <div class="w6-input-wrap">
+          <input type="text" id="w6-identificador" value="admin@coecayma.gob.pe" placeholder="tu@correo.com" />
+        </div>
+      </div>
+
+      <div class="w6-field">
+        <label>Contraseña</label>
+        <div class="w6-input-wrap">
+          <input type="password" id="w6-password" value="admin123" placeholder="••••••••" />
+          <button type="button" class="w6-show-pass" onclick="toggleMostrarPassW6()">Mostrar</button>
+        </div>
+      </div>
+
+      <div class="w6-remember-row">
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+          <input type="checkbox" checked /> Recordarme
+        </label>
+        <a onclick="autocompletarCredencialesCOE()">¿Olvidaste tu contraseña?</a>
+      </div>
+
+      <div id="w6-error-box" style="display:none; background:#FEE2E2; border:1px solid #EF4444; color:#991B1B; padding:9px 12px; border-radius:9px; font-size:0.78rem; font-weight:700;"></div>
+
+      <button type="button" class="btn-w6-bronze" id="btn-w6-submit" onclick="ejecutarLoginAdministrativoW6()">
+        Iniciar sesión
+      </button>
+
+      <div class="w6-switch-row">
+        <span id="w6-switch-txt">¿Aún no tienes cuenta de operador?</span>
+        <a onclick="alternarModoRegistroW6()" id="w6-switch-link">Regístrate</a>
+      </div>
+    </div>
+
+    <div class="w6-footer-copy">
+      © SIAT-AQP · Arequipa — Conectado con Dispositivos App Android SOS
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================================
+     2. PANEL ADMINISTRATIVO COE CON 5 VENTANAS SEPARADAS
+     ========================================================================= -->
+<div class="admin-shell">
+
+  <!-- BARRA LATERAL IZQUIERDA (5 VENTANAS ORDENADAS) -->
+  <aside class="coe-sidebar-left">
+    <div>
+      <div class="coe-sidebar-brand">
+        <div class="coe-gold-badge">COE</div>
+        <div>
+          <h2>SIAT-AQP</h2>
+          <span>Centro de Emergencias</span>
+        </div>
+      </div>
+
+      <nav class="coe-nav-menu">
+        <button class="coe-nav-item" id="nav-win-resumen" onclick="abrirVentanaCOE('resumen')">
+          <span><span class="nav-dot"></span>Resumen y Dispositivos</span>
+        </button>
+        <button class="coe-nav-item active" id="nav-win-mapa" onclick="abrirVentanaCOE('mapa')">
+          <span><span class="nav-dot"></span>Mapa en vivo</span>
+        </button>
+        <button class="coe-nav-item" id="nav-win-reportes" onclick="abrirVentanaCOE('reportes')">
+          <span><span class="nav-dot"></span>Reportes (<span id="nav-count-reportes">1</span>)</span>
+        </button>
+        <button class="coe-nav-item" id="nav-win-fenomenos" onclick="abrirVentanaCOE('fenomenos')">
+          <span><span class="nav-dot"></span>Fenómenos API</span>
+        </button>
+        <button class="coe-nav-item" id="nav-win-hospitales" onclick="abrirVentanaCOE('hospitales')">
+          <span><span class="nav-dot"></span>Hospitales y refugios</span>
+        </button>
+      </nav>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <button class="pill-dark-btn" style="width:100%; text-align:left;" onclick="window.open('/app-movil', '_blank')">
+        📱 Abrir App Android Conectada ↗
+      </button>
+      <div class="coe-system-box">
+        <div class="sys-label">SISTEMA</div>
+        <div class="sys-status" id="sidebar-sys-status">Análisis listo · Nube activa</div>
+        <div style="color:var(--text-muted); font-size:0.68rem; margin-top:3px;" id="sidebar-dev-count">
+          Dispositivos App conectados: 1
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CONTENIDO DERECHO -->
+  <div class="coe-main-area">
+
+    <!-- CABECERA SUPERIOR -->
+    <header class="coe-topbar">
+      <div class="topbar-title-group">
+        <h1 id="topbar-window-title">Mapa en vivo</h1>
+        <p id="topbar-window-sub">Satélite, quebradas, impacto sísmico y dispositivos que envían señal SOS</p>
+      </div>
+
+      <div class="topbar-badges">
+        <span class="pill-green">Torrenteras: <b id="w-torrentera">BAJO</b></span>
+        <span class="pill-green">Misti: <b id="w-volcan">ESTABLE</b></span>
+        <button class="pill-gold-btn" onclick="activarSimulacroIGP()">Alerta IGP M5.4</button>
+        <button class="pill-dark-btn" id="btn-admin-session" onclick="mostrarLoginGate()">👤 Operador COE (Cerrar sesión)</button>
+      </div>
+    </header>
+
+    <!-- =====================================================================
+         VENTANA 1: RESUMEN GENERAL Y DISPOSITIVOS DE LA APP CONECTADOS
+         ===================================================================== -->
+    <section id="win-resumen" class="coe-window">
+      <div class="kpi-row-4">
+        <div class="coe-kpi-card" style="cursor:pointer;" onclick="abrirVentanaCOE('reportes')">
+          <span class="k-title">Casos SOS con Señal Activa</span>
+          <span class="k-num" style="color:var(--danger);" id="kpi-activos">1</span>
+          <span class="k-foot">Dispositivos pidiendo ayuda en el mapa</span>
+        </div>
+        <div class="coe-kpi-card">
+          <span class="k-title">Dispositivos App Conectados</span>
+          <span class="k-num" style="color:var(--green-badge);" id="kpi-dispositivos">1</span>
+          <span class="k-foot">Monitoreo sísmico en tiempo real</span>
+        </div>
+        <div class="coe-kpi-card">
+          <span class="k-title">Casos Nivel 1 (Complejidad Crítica)</span>
+          <span class="k-num" style="color:var(--gold);" id="kpi-criticos">1</span>
+          <span class="k-foot">Prioridad de despacho inmediata (&lt; 3 min)</span>
+        </div>
+        <div class="coe-kpi-card">
+          <span class="k-title">Unidades en Camino</span>
+          <span class="k-num" style="color:var(--blue);" id="kpi-proceso">0</span>
+          <span class="k-foot">Serenazgo / PNP / Bomberos / Ambulancia</span>
+        </div>
+      </div>
+
+      <div style="background:var(--bg-surface); border:1px solid var(--border-dark); border-radius:14px; padding:18px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div>
+            <h3 style="font-size:1rem; font-weight:800;">📱 Dispositivos de la App Android Conectados al COE</h3>
+            <p style="font-size:0.76rem; color:var(--text-muted);">
+              Todos los dispositivos están enlazados en tiempo real. <b>En el mapa solo se enciende la ubicación de los dispositivos cuando envían señal de impacto o piden ayuda.</b>
+            </p>
+          </div>
+          <button class="pill-gold-btn" onclick="abrirVentanaCOE('mapa')">Ver en Mapa en Vivo →</button>
+        </div>
+
+        <div id="connected-devices-list" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:12px;"></div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         VENTANA 2: MAPA EN VIVO (EXACTO A LA IMAGEN 2 + SEÑAL DE IMPACTO)
+         ===================================================================== -->
+    <section id="win-mapa" class="coe-window no-padding active">
+      <div id="map"></div>
+
+      <!-- CONTROLES IZQUIERDOS: CALLES TACTICAS / CERROS / SATELITE -->
+      <div class="map-floating-left">
+        <button class="map-pill-btn active" onclick="cambiarCapaMapa('calles', this)">Calles (Táctico)</button>
+        <button class="map-pill-btn" onclick="cambiarCapaMapa('topografico', this)">Cerros</button>
+        <button class="map-pill-btn" onclick="cambiarCapaMapa('satelite', this)">Satélite</button>
+      </div>
+
+      <!-- CONTROLES DERECHOS: ESTACIONES / TORRENTERAS / MAPA CALOR / CENTRAR CAYMA -->
+      <div class="map-floating-right">
+        <button class="map-pill-btn green-on" id="btn-tog-bases" onclick="toggleBases()">Estaciones</button>
+        <button class="map-pill-btn" id="btn-tog-geo" onclick="toggleCapaGeo()">Torrenteras</button>
+        <button class="map-pill-btn bronze-on" id="btn-tog-heat" onclick="toggleHeatmap()">Mapa calor</button>
+        <button class="map-pill-btn" style="background:#25282C; color:#FFF; border-color:#3F444B;" onclick="centrarCayma()">Centrar Cayma</button>
+      </div>
+
+      <!-- BANNER DE RUTA DE RESCATE -->
+      <div id="route-banner" class="route-banner">
+        <div>
+          <strong style="color:var(--gold);" id="route-title">RUTA DE AUXILIO HACIA DISPOSITIVO EN RIESGO</strong>
+          <div id="route-details" style="color:#E5E7EB; margin-top:2px;">--</div>
+        </div>
+        <button class="pill-dark-btn" onclick="limpiarRuta()">Cerrar ✕</button>
+      </div>
+
+      <!-- GUIA DEL MAPA (EXACTA A LA IMAGEN 2) -->
+      <div class="map-guide-card">
+        <h4>GUÍA DEL MAPA (SOLO DISPOSITIVOS CON SEÑAL ACTIVA)</h4>
+        <div class="map-guide-grid">
+          <div><span style="color:#EF4444;">●</span> Emergencia activa (Señal SOS)</div>
+          <div><span style="color:#D9A05B;">●</span> Unidad en camino</div>
+          <div><span style="color:#10B981;">●</span> Punto seguro (33)</div>
+          <div><span style="color:#38BDF8;">●</span> Serenazgo / PNP / Hospital</div>
+        </div>
+      </div>
+
+      <div class="map-coords-chip" id="cursor-coords">LAT -16.34574 · LNG -71.53835</div>
+    </section>
+
+    <!-- =====================================================================
+         VENTANA 3: REGISTRO DE CASOS CON NIVEL DE COMPLEJIDAD Y DESPACHO
+         ===================================================================== -->
+    <section id="win-reportes" class="coe-window">
+      <div class="complexity-legend-bar">
+        <div class="complexity-pill-box" style="border-left:4px solid #EF4444;">
+          <div>
+            <div style="font-size:0.72rem; color:#FCA5A5; font-weight:800;">NIVEL 1 — COMPLEJIDAD CRÍTICA</div>
+            <div style="font-size:0.74rem; color:var(--text-muted);">Impacto sísmico fuerte / Persona atrapada o vulnerable</div>
+          </div>
+          <span class="complexity-badge CRITICO">PRIORIDAD &lt; 3 MIN</span>
+        </div>
+        <div class="complexity-pill-box" style="border-left:4px solid #F59E0B;">
+          <div>
+            <div style="font-size:0.72rem; color:#FDE68A; font-weight:800;">NIVEL 2 — COMPLEJIDAD ALTA</div>
+            <div style="font-size:0.74rem; color:var(--text-muted);">Urgencia médica o incendio / Requiere SAMU o Bomberos</div>
+          </div>
+          <span class="complexity-badge ALTO">PRIORIDAD &lt; 7 MIN</span>
+        </div>
+        <div class="complexity-pill-box" style="border-left:4px solid #38BDF8;">
+          <div>
+            <div style="font-size:0.72rem; color:#BAE6FD; font-weight:800;">NIVEL 3 — COMPLEJIDAD MODERADA</div>
+            <div style="font-size:0.74rem; color:var(--text-muted);">Apoyo preventivo / Evacuación hacia zona segura</div>
+          </div>
+          <span class="complexity-badge MODERADO">PRIORIDAD &lt; 12 MIN</span>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="pill-gold-btn" onclick="setFiltro('TODOS')">Todos los Casos</button>
+          <button class="pill-dark-btn" onclick="setFiltro('CRITICO')">🔴 Nivel 1: Críticos</button>
+          <button class="pill-dark-btn" onclick="setFiltro('ALTO')">🟠 Nivel 2: Altos</button>
+          <button class="pill-dark-btn" onclick="setFiltro('sismo')">🌋 Sismos Confirmados por Voz</button>
+        </div>
+        <button class="pill-dark-btn" onclick="window.print()">🖨️ Imprimir Registro de Casos</button>
+      </div>
+
+      <div id="feed-list" style="display:flex; flex-direction:column; gap:12px;"></div>
+    </section>
+
+    <!-- =====================================================================
+         VENTANA 4: FENOMENOS NATURALES MULTI-API EN TIEMPO REAL
+         ===================================================================== -->
+    <section id="win-fenomenos" class="coe-window">
+      <div id="fenomenos-alert-box" style="background:var(--bg-surface); border:1px solid #10B981; padding:16px; border-radius:14px;">
+        <b style="color:#34D399;">✓ MONITOREO CIENTÍFICO MULTI-API ACTIVO EN AREQUIPA</b>
+        <div style="color:var(--text-muted); font-size:0.8rem; margin-top:4px;">
+          APIs conectadas: IGP Perú • USGS Earthquake API • EMSC • SENAMHI / Open-Meteo • GloFAS Caudal Río Chili • CAMS Ceniza Volcán Misti
+        </div>
+      </div>
+
+      <div style="background:var(--bg-surface); border:1px solid var(--border-dark); border-radius:14px; padding:16px;">
+        <h3 style="font-size:0.95rem; margin-bottom:10px;">⚡ Simular Detección de Impacto Fuerte en Arequipa (Sincronizado con App Android)</h3>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px;">
+          <button class="btn-action" style="background:#DC2626; color:#FFF;" onclick="dispararFenomenoNatural('sismo')">🌋 Sismo Fuerte M5.6 (0.44 G)</button>
+          <button class="btn-action" style="background:#0284C7; color:#FFF;" onclick="dispararFenomenoNatural('lluvia_huaico')">🌧️ Lluvia Intensa + Huaico Torrentera</button>
+          <button class="btn-action" style="background:#D97706; color:#FFF;" onclick="dispararFenomenoNatural('ceniza_volcanica')">🌫️ Emisión Ceniza Volcán Misti</button>
+          <button class="btn-action" style="background:#7C3AED; color:#FFF;" onclick="dispararFenomenoNatural('tormenta_electrica')">⛈️ Tormenta Eléctrica</button>
+          <button class="btn-action" style="background:#0D9488; color:#FFF;" onclick="dispararFenomenoNatural('helada_viento')">❄️ Helada Severa y Ventarrón</button>
+          <button class="btn-action" style="background:#374151; color:#FFF;" onclick="restaurarMonitoreoFenomenos()">🔄 Restaurar Monitoreo Normal</button>
+        </div>
+      </div>
+
+      <div style="background:var(--bg-surface); border:1px solid var(--border-dark); border-radius:14px; padding:16px;">
+        <h3 style="font-size:0.95rem; margin-bottom:10px;">📊 Estadísticas de Casos por Tipo de Fenómeno</h3>
+        <div id="stats-bars"></div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         VENTANA 5: HOSPITALES, COMISARIAS PNP, BOMBEROS Y REFUGIOS REALES
+         ===================================================================== -->
+    <section id="win-hospitales" class="coe-window">
+      <div style="background:var(--bg-surface); border:1px solid var(--border-dark); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h3 style="font-size:1rem;">🏥 Directorio Geolocalizado de Hospitales, Comisarías PNP, Bomberos y Refugios</h3>
+            <p style="font-size:0.76rem; color:var(--text-muted);">Conectado con MINSA, EsSalud, Overpass OpenStreetMap API y TomTom / OSRM Routing</p>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="hosp-search-input" placeholder="Buscar hospital, comisaría o distrito..."
+              style="background:#16181A; color:#FFF; border:1px solid var(--border-dark); padding:8px 12px; border-radius:8px; font-size:0.8rem; width:260px;"
+              oninput="cargarHospitalesTiempoReal()" />
+            <button class="pill-gold-btn" onclick="cargarHospitalesTiempoReal()">Buscar</button>
+          </div>
+        </div>
+
+        <div id="hospital-cercano-highlight" style="background:rgba(200,164,93,0.12); border:1px solid var(--gold); border-radius:10px; padding:12px; font-size:0.8rem;">
+          Calculando establecimiento de emergencia más cercano...
+        </div>
+
+        <div id="hospitales-live-list" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(310px, 1fr)); gap:12px;"></div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<!-- MODAL DE CHAT CON EL DISPOSITIVO EN RIESGO -->
+<div id="chat-modal-backdrop" class="chat-modal-backdrop">
+  <div class="chat-modal">
+    <div style="background:#141618; padding:13px 16px; border-bottom:1px solid var(--border-dark); display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <strong style="color:var(--gold); font-size:0.9rem;">📲 Comunicación Directa con Usuario en Riesgo</strong>
+        <div id="chat-modal-sub" style="font-size:0.73rem; color:var(--text-muted);">Caso Activo</div>
+      </div>
+      <button class="pill-dark-btn" onclick="cerrarChatCOE()">Cerrar ✕</button>
+    </div>
+    <div id="chat-messages-box" style="padding:14px; height:260px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; background:#16181A;"></div>
+    <div style="padding:12px; background:#141618; border-top:1px solid var(--border-dark); display:flex; flex-direction:column; gap:8px;">
+      <div style="display:flex; gap:6px;">
+        <input type="text" id="chat-coe-phone" placeholder="WhatsApp (ej. 51959111222)" style="background:#25282C; color:#FFF; border:1px solid #3F444B; padding:8px; border-radius:7px; width:165px; font-size:0.78rem;" />
+        <input type="text" id="chat-coe-input" placeholder="Escribe mensaje a la App o WhatsApp del ciudadano..." style="flex:1; background:#25282C; color:#FFF; border:1px solid #3F444B; padding:8px; border-radius:7px; font-size:0.78rem;" onkeydown="if(event.key==='Enter') enviarMensajeDesdeCOE(false)" />
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="pill-gold-btn" style="flex:1;" onclick="enviarMensajeDesdeCOE(false)">💬 Enviar a la App Android</button>
+        <button class="pill-dark-btn" style="flex:1; background:#065F46; border-color:#10B981;" onclick="enviarMensajeDesdeCOE(true)">📲 Enviar por WhatsApp ↗</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // =========================================================================
+  // 1. AUTENTICACION ADMINISTRATIVA W6 (INICIO DE SESION Y REGISTRO DE OPERADOR)
+  // =========================================================================
+  let esModoRegistroW6 = false;
+  let operadorActualCOE = null;
+
+  function verificarSesionAdminGuardada() {
+    try {
+      const guardado = localStorage.getItem('coe_cayma_admin_session');
+      if (guardado) {
+        operadorActualCOE = JSON.parse(guardado);
+        if (operadorActualCOE && operadorActualCOE.nombre_completo) {
+          document.getElementById('admin-login-gate').classList.add('hidden');
+          document.getElementById('btn-admin-session').textContent = `👤 ${operadorActualCOE.nombre_completo} (Salir)`;
+          setTimeout(() => map.invalidateSize(), 150);
+        }
+      }
+    } catch (_) {}
+  }
+
+  function mostrarLoginGate() {
+    localStorage.removeItem('coe_cayma_admin_session');
+    operadorActualCOE = null;
+    document.getElementById('admin-login-gate').classList.remove('hidden');
+  }
+
+  function toggleMostrarPassW6() {
+    const inp = document.getElementById('w6-password');
+    inp.type = (inp.type === 'password') ? 'text' : 'password';
+  }
+
+  function autocompletarCredencialesCOE() {
+    document.getElementById('w6-identificador').value = 'admin@coecayma.gob.pe';
+    document.getElementById('w6-password').value = 'admin123';
+  }
+
+  function alternarModoRegistroW6() {
+    esModoRegistroW6 = !esModoRegistroW6;
+    document.getElementById('w6-field-nombre').style.display = esModoRegistroW6 ? 'flex' : 'none';
+    document.getElementById('w6-heading').innerHTML = esModoRegistroW6
+      ? 'Registro <em>de Operador</em>'
+      : 'Bienvenido <em>de nuevo</em>';
+    document.getElementById('btn-w6-submit').textContent = esModoRegistroW6
+      ? 'Registrar y Entrar al Panel'
+      : 'Iniciar sesión';
+    document.getElementById('w6-switch-txt').textContent = esModoRegistroW6
+      ? '¿Ya tienes cuenta administrativa?'
+      : '¿Aún no tienes cuenta de operador?';
+    document.getElementById('w6-switch-link').textContent = esModoRegistroW6
+      ? 'Inicia sesión'
+      : 'Regístrate';
+  }
+
+  async function ejecutarLoginAdministrativoW6() {
+    const errBox = document.getElementById('w6-error-box');
+    errBox.style.display = 'none';
+
+    const ident = document.getElementById('w6-identificador').value.trim().toLowerCase();
+    const pass = document.getElementById('w6-password').value.trim();
+    const nombre = document.getElementById('w6-nombre').value.trim() || 'Operador Central SIAT-AQP';
+
+    if (!ident || !pass) {
+      errBox.textContent = '⚠️ Ingresa tu correo o celular institucional y tu contraseña.';
+      errBox.style.display = 'block';
+      return;
+    }
+
+    if (esModoRegistroW6) {
+      try {
+        const respReg = await fetch('/api/v1/alertas/auth/registro', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nombre_completo: nombre,
+            email: ident,
+            telefono: ident,
+            password: pass,
+            distrito: 'Cayma',
+            tipo_sangre: 'O+',
+            contactos_emergencia: '51959000111'
+          })
+        });
+        const dataReg = await respReg.json();
+        if (!respReg.ok) {
+          errBox.textContent = dataReg.detail || '⚠️ No se pudo registrar la cuenta.';
+          errBox.style.display = 'block';
+          return;
+        }
+      } catch (_) {}
+      operadorActualCOE = {
+        nombre_completo: nombre,
+        identificador: ident,
+        rol: 'ADMINISTRADOR_COE'
+      };
+    } else {
+      try {
+        const respLog = await fetch('/api/v1/alertas/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identificador: ident, email: ident, telefono: ident, password: pass })
+        });
+        const dataLog = await respLog.json();
+        if (!respLog.ok) {
+          errBox.textContent = dataLog.detail || '❌ Correo o contraseña incorrectos.';
+          errBox.style.display = 'block';
+          return;
+        }
+        const usr = dataLog.usuario || dataLog;
+        operadorActualCOE = {
+          nombre_completo: usr.nombre_completo || ('Cmdte. ' + ident.split('@')[0].toUpperCase()),
+          identificador: ident,
+          rol: 'ADMINISTRADOR_COE'
+        };
+      } catch (_) {
+        errBox.textContent = '⚠️ Error al validar credenciales con el servidor.';
+        errBox.style.display = 'block';
+        return;
+      }
+    }
+
+    localStorage.setItem('coe_cayma_admin_session', JSON.stringify(operadorActualCOE));
+    document.getElementById('admin-login-gate').classList.add('hidden');
+    document.getElementById('btn-admin-session').textContent = `👤 ${operadorActualCOE.nombre_completo} (Salir)`;
+    setTimeout(() => {
+      map.invalidateSize();
+      cargarDatosCOE();
+    }, 150);
+  }
+
+  // =========================================================================
+  // 2. SISTEMA DE 5 VENTANAS SEPARADAS EN EL PANEL ADMINISTRATIVO
+  // =========================================================================
+  const TITULOS_VENTANAS = {
+    resumen: {
+      titulo: 'Resumen General y Dispositivos Conectados',
+      sub: 'Estado en tiempo real de todos los celulares con la App Android SOS'
+    },
+    mapa: {
+      titulo: 'Mapa en vivo',
+      sub: 'Satélite, quebradas y ubicación de dispositivos que han enviado señal de impacto SOS'
+    },
+    reportes: {
+      titulo: 'Registro de Casos y Nivel de Complejidad',
+      sub: 'Triaje automático por complejidad (Crítico, Alto, Moderado) para ubicar al usuario y enviar ayuda'
+    },
+    fenomenos: {
+      titulo: 'Fenómenos Naturales Multi-API',
+      sub: 'Monitoreo científico en tiempo real: IGP • USGS • SENAMHI • GloFAS • CAMS Volcán Misti'
+    },
+    hospitales: {
+      titulo: 'Hospitales, Comisarías PNP, Bomberos y Refugios',
+      sub: 'Infraestructura real reclamada del mapa de Arequipa para despacho inmediato'
+    }
+  };
+
+  function abrirVentanaCOE(nombreVentana) {
+    ['resumen', 'mapa', 'reportes', 'fenomenos', 'hospitales'].forEach(w => {
+      const btn = document.getElementById(`nav-win-${w}`);
+      const sec = document.getElementById(`win-${w}`);
+      if (btn) btn.classList.toggle('active', w === nombreVentana);
+      if (sec) sec.classList.toggle('active', w === nombreVentana);
+    });
+
+    const info = TITULOS_VENTANAS[nombreVentana] || TITULOS_VENTANAS.mapa;
+    document.getElementById('topbar-window-title').textContent = info.titulo;
+    document.getElementById('topbar-window-sub').textContent = info.sub;
+
+    if (nombreVentana === 'mapa') {
+      setTimeout(() => map.invalidateSize(), 120);
+    }
+  }
+
+  // =========================================================================
+  // 3. MAPA EN VIVO (SOLO MUESTRA DISPOSITIVOS CUANDO ENVIAN SEÑAL / IMPACTO)
+  // =========================================================================
+  const CAYMA_CENTER = [-16.3485, -71.5458];
+  const mapEl = document.getElementById('map');
+  mapEl.classList.add('dark-tactical-tiles');
+  const map = L.map('map', { zoomControl: false }).setView(CAYMA_CENTER, 15);
+
+  // Cartografia limpia de Google Maps / Esri Satelite (sin marcas de agua)
+  const capaOscuraTactica = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=es', {
+    attribution: '&copy; COE Cayma | Google Maps Tactical', maxZoom: 20
+  });
+  const capaTopografica = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenTopoMap', maxZoom: 17
+  });
+  const capaGoogleSatelite = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}&hl=es', {
+    attribution: '&copy; Google Maps Satélite', maxZoom: 20
+  });
+
+  capaOscuraTactica.addTo(map);
+  let capaBaseActual = capaOscuraTactica;
+
+  const BASES_OPERATIVAS = [
+    { id: "Serenazgo Cayma #01 (La Tomilla)", nombre: "Base Central Serenazgo Cayma (La Tomilla)", corto: "S", clase: "base-serenazgo", lat: -16.3516, lng: -71.5438 },
+    { id: "Comisaría PNP Cayma", nombre: "Comisaría PNP Cayma (Av. Cayma)", corto: "P", clase: "base-pnp", lat: -16.3445, lng: -71.5472 },
+    { id: "Comisaría PNP Acequia Alta", nombre: "Comisaría PNP Acequia Alta (Cayma)", corto: "P", clase: "base-pnp", lat: -16.3489, lng: -71.5408 },
+    { id: "Comisaría PNP Casimiro Cuadros", nombre: "Comisaría PNP Casimiro Cuadros", corto: "P", clase: "base-pnp", lat: -16.3368, lng: -71.5512 },
+    { id: "Bomberos Cayma B-240", nombre: "Compañía de Bomberos Cayma B-240", corto: "B", clase: "base-bomberos", lat: -16.3548, lng: -71.5422 },
+    { id: "Bomberos Yanahuara B-140", nombre: "Compañía de Bomberos Yanahuara B-140", corto: "B", clase: "base-bomberos", lat: -16.3812, lng: -71.5491 },
+    { id: "C.S. Buenos Aires de Cayma", nombre: "Centro de Salud Buenos Aires de Cayma", corto: "H", clase: "base-salud", lat: -16.3412, lng: -71.5448 },
+    { id: "C.S. Francisco Bolognesi", nombre: "Centro de Salud Francisco Bolognesi (Cayma)", corto: "H", clase: "base-salud", lat: -16.3556, lng: -71.5464 },
+    { id: "Clínica San Juan de Dios", nombre: "Clínica San Juan de Dios Arequipa", corto: "H", clase: "base-salud", lat: -16.3869, lng: -71.5468 },
+    { id: "Hospital Regional Honorio Delgado", nombre: "Hospital Regional Honorio Delgado", corto: "H", clase: "base-salud", lat: -16.4148, lng: -71.5318 },
+    { id: "Hospital III Yanahuara EsSalud", nombre: "Hospital III Yanahuara EsSalud", corto: "H", clase: "base-salud", lat: -16.3916, lng: -71.5422 }
+  ];
+
+  let markersLayer = L.layerGroup().addTo(map);
+  let geoRisksLayer = L.layerGroup().addTo(map);
+  let safeZonesLayer = L.layerGroup().addTo(map);
+  let basesLayer = L.layerGroup().addTo(map);
+  let routeLayer = L.layerGroup().addTo(map);
+  let heatLayer = null;
+
+  let alertasActuales = [];
+  let dispositivosConectados = [];
+  let filtroCategoria = 'TODOS';
+  let mostrarHeat = true;
+  let mostrarGeo = true;
+  let mostrarBases = true;
+  let alertaChatActivaId = null;
+
+  map.on('mousemove', (e) => {
+    document.getElementById('cursor-coords').textContent =
+      `LAT ${e.latlng.lat.toFixed(5)} · LNG ${e.latlng.lng.toFixed(5)}`;
+  });
+
+  function centrarCayma() {
+    map.flyTo(CAYMA_CENTER, 14, { duration: 0.9 });
+  }
+
+  function cambiarCapaMapa(tipo, btn) {
+    map.removeLayer(capaBaseActual);
+    if (tipo === 'satelite') {
+      mapEl.classList.remove('dark-tactical-tiles');
+      capaBaseActual = capaGoogleSatelite;
+    } else if (tipo === 'topografico') {
+      mapEl.classList.remove('dark-tactical-tiles');
+      capaBaseActual = capaTopografica;
+    } else {
+      mapEl.classList.add('dark-tactical-tiles');
+      capaBaseActual = capaOscuraTactica;
+    }
+    capaBaseActual.addTo(map);
+
+    document.querySelectorAll('.map-floating-left .map-pill-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+  }
+
+  function toggleBases() {
+    mostrarBases = !mostrarBases;
+    document.getElementById('btn-tog-bases').classList.toggle('green-on', mostrarBases);
+    if (mostrarBases) basesLayer.addTo(map); else map.removeLayer(basesLayer);
+  }
+
+  function toggleCapaGeo() {
+    mostrarGeo = !mostrarGeo;
+    document.getElementById('btn-tog-geo').classList.toggle('active', mostrarGeo);
+    if (mostrarGeo) { geoRisksLayer.addTo(map); safeZonesLayer.addTo(map); }
+    else { map.removeLayer(geoRisksLayer); map.removeLayer(safeZonesLayer); }
+  }
+
+  function toggleHeatmap() {
+    mostrarHeat = !mostrarHeat;
+    document.getElementById('btn-tog-heat').classList.toggle('bronze-on', mostrarHeat);
+    renderizarDashboard();
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function dibujarBasesOperativas() {
+    basesLayer.clearLayers();
+    BASES_OPERATIVAS.forEach(b => {
+      const icon = L.divIcon({
+        html: `<div class="base-marker ${escapeHtml(b.clase)}">${escapeHtml(b.corto)}</div>`,
+        className: '', iconSize: [22, 22], iconAnchor: [11, 11]
+      });
+      L.marker([b.lat, b.lng], { icon })
+        .bindPopup(`<div style="color:#0f172a;"><b>${escapeHtml(b.nombre)}</b><br>Unidad lista para acudir en ayuda</div>`)
+        .addTo(basesLayer);
+    });
+  }
+
+  function obtenerInfoComplejidad(alerta) {
+    const cod = alerta.codigo_complejidad || (
+      (alerta.en_zona_critica || alerta.categoria === 'sismo' || alerta.categoria === 'sos_critico' || alerta.categoria === 'deslizamiento')
+        ? 'CRITICO'
+        : (alerta.categoria === 'incendio' || alerta.categoria === 'medica' ? 'ALTO' : 'MODERADO')
+    );
+    const etiqueta = alerta.nivel_complejidad || (
+      cod === 'CRITICO'
+        ? 'NIVEL 1 — CRÍTICO (IMPACTO FUERTE / RIESGO VITAL)'
+        : (cod === 'ALTO' ? 'NIVEL 2 — ALTO (ATENCIÓN ESPECIALIZADA)' : 'NIVEL 3 — MODERADO (APOYO PREVENTIVO)')
+    );
+    const prioridad = alerta.prioridad_despacho || (
+      cod === 'CRITICO'
+        ? 'INMEDIATA (< 3 MIN) • RESCATE + AMBULANCIA'
+        : (cod === 'ALTO' ? 'URGENTE (< 7 MIN) • BOMBEROS / SAMU' : 'ESTÁNDAR (< 12 MIN) • SERENAZGO')
+    );
+    return { cod, etiqueta, prioridad };
+  }
+
+  function renderizarDispositivosConectados() {
+    const box = document.getElementById('connected-devices-list');
+    if (!box) return;
+    if (dispositivosConectados.length === 0) {
+      box.innerHTML = `<div style="color:var(--text-muted);">Esperando conexión de dispositivos de la App Android...</div>`;
+      return;
+    }
+    box.innerHTML = dispositivosConectados.map(d => {
+      const conSenal = Boolean(d.envio_senal);
+      return `
+        <div style="background:#16181A; border:1.5px solid ${conSenal ? '#EF4444' : '#2E3237'}; border-radius:12px; padding:13px; display:flex; flex-direction:column; gap:6px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="color:#FFF; font-size:0.86rem;">📱 ${escapeHtml(d.nombre_usuario)} (${escapeHtml(d.distrito)})</strong>
+            <span style="font-size:0.68rem; font-weight:800; padding:3px 8px; border-radius:6px; background:${conSenal ? 'rgba(239,68,68,0.2)' : 'rgba(16,185,129,0.16)'}; color:${conSenal ? '#FCA5A5' : '#34D399'};">
+              ${conSenal ? '🚨 ENVIANDO SEÑAL SOS EN MAPA' : '🟢 CONECTADO (EN ESPERA)'}
+            </span>
+          </div>
+          <div style="font-size:0.74rem; color:var(--text-muted);">
+            • <b>Estado en Mapa:</b> ${conSenal ? '<b style="color:#FCA5A5;">Visible en el Mapa (Señal de impacto enviada)</b>' : 'Oculto en el mapa hasta que envíe señal de emergencia'}<br>
+            • <b>Coordenadas GPS:</b> ${Number(d.latitud).toFixed(4)}, ${Number(d.longitud).toFixed(4)} • 🔋 ${Number(d.nivel_bateria || 94)}%
+          </div>
+          ${conSenal ? `
+            <button class="pill-gold-btn" style="margin-top:4px;" onclick="focalizarDispositivoEnMapa(${Number(d.latitud)}, ${Number(d.longitud)})">
+              🎯 Ubicar Dispositivo en el Mapa y Enviar Ayuda
+            </button>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function focalizarDispositivoEnMapa(lat, lng) {
+    abrirVentanaCOE('mapa');
+    setTimeout(() => {
+      map.flyTo([lat, lng], 16, { duration: 1.0 });
+    }, 150);
+  }
+
+  function renderizarDashboard() {
+    markersLayer.clearLayers();
+    const heatPoints = [];
+
+    const filtradas = alertasActuales.filter(a => {
+      if (filtroCategoria === 'TODOS') return true;
+      const infoC = obtenerInfoComplejidad(a);
+      if (filtroCategoria === 'CRITICO' || filtroCategoria === 'ALTO' || filtroCategoria === 'MODERADO') {
+        return infoC.cod === filtroCategoria;
+      }
+      return a.categoria === filtroCategoria;
+    });
+
+    document.getElementById('nav-count-reportes').textContent = alertasActuales.length;
+    actualizarAnalitica(alertasActuales);
+    renderizarDispositivosConectados();
+
+    // EN EL MAPA SOLO SE MUESTRAN LOS DISPOSITIVOS QUE ENVIARON LA SEÑAL DE EMERGENCIA / IMPACTO FUERTE
+    alertasActuales.forEach(a => {
+      const lat = parseFloat(a.lat);
+      const lng = parseFloat(a.lng);
+      if (isNaN(lat) || isNaN(lng)) return;
+
+      const infoC = obtenerInfoComplejidad(a);
+      heatPoints.push([lat, lng, 0.95]);
+
+      // Halo de impacto fuerte (verde/ambar/rojo como en la Imagen 2)
+      L.circle([lat, lng], {
+        radius: 220,
+        color: a.estado === 'EN_PROCESO' ? '#D9A05B' : '#10B981',
+        fillColor: a.estado === 'EN_PROCESO' ? '#D9A05B' : '#EF4444',
+        fillOpacity: 0.22,
+        weight: 1
+      }).addTo(markersLayer);
+
+      const iconHtml = `<div class="sos-impact-marker ${a.estado === 'EN_PROCESO' ? 'en-proceso' : ''}"></div>`;
+      const customIcon = L.divIcon({ html: iconHtml, className: '', iconSize: [28, 28], iconAnchor: [14, 14] });
+
+      L.marker([lat, lng], { icon: customIcon })
+        .bindPopup(`
+          <div style="color:#0f172a; min-width:240px; font-size:0.78rem; line-height:1.4;">
+            <div style="background:#FEE2E2; color:#991B1B; font-weight:800; padding:3px 7px; border-radius:4px; margin-bottom:5px;">
+              ${escapeHtml(infoC.etiqueta)}
+            </div>
+            <strong>📱 ${escapeHtml(a.nombre_usuario)} (${escapeHtml(a.distrito || 'Cayma')})</strong><br>
+            <span>${escapeHtml(a.descripcion)}</span>
+            <hr style="margin:6px 0;">
+            <b>📍 Ubicación exacta:</b> ${lat.toFixed(5)}, ${lng.toFixed(5)}<br>
+            <b>🏥 Sangre:</b> ${escapeHtml(a.tipo_sangre || 'O+')} | <b>🔋 Batería:</b> ${Number(a.nivel_bateria ?? 94)}%<br>
+            <b>🚑 Prioridad:</b> ${escapeHtml(infoC.prioridad)}
+          </div>
+        `)
+        .addTo(markersLayer);
+    });
+
+    if (heatLayer) map.removeLayer(heatLayer);
+    if (mostrarHeat && heatPoints.length > 0 && L.heatLayer) {
+      heatLayer = L.heatLayer(heatPoints, { radius: 42, blur: 28, maxZoom: 16 }).addTo(map);
+    }
+
+    // RENDERIZAR VENTANA 3: REGISTRO DE CASOS CON NIVEL DE COMPLEJIDAD
+    const feed = document.getElementById('feed-list');
+    if (filtradas.length === 0) {
+      feed.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:36px;">No hay casos registrados en este nivel de complejidad.</div>`;
+      return;
+    }
+
+    feed.innerHTML = filtradas.map(a => {
+      const safeId = escapeHtml(a.alerta_id);
+      const infoC = obtenerInfoComplejidad(a);
+      return `
+        <div class="case-card ${infoC.cod}">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="complexity-badge ${infoC.cod}">${escapeHtml(infoC.etiqueta)}</span>
+              <span style="background:#2E3237; color:#FFF; padding:3px 8px; border-radius:6px; font-size:0.72rem; font-weight:700;">
+                📱 Señal de Dispositivo: ${escapeHtml(a.nombre_usuario || 'Ciudadano')}
+              </span>
+              ${a.audio_transcripcion ? '<span style="background:#1E3A8A; color:#93C5FD; padding:3px 8px; border-radius:6px; font-size:0.71rem; font-weight:700;">🎙️ Confirmado por Voz ("SÍ")</span>' : ''}
+            </div>
+            <span style="font-size:0.75rem; font-weight:800; color:${a.estado === 'EN_PROCESO' ? '#FBBF24' : '#F87171'};">
+              ● ${a.estado === 'EN_PROCESO' ? 'UNIDAD EN CAMINO' : 'PENDIENTE DE AUXILIO'}
+            </span>
+          </div>
+
+          <div style="font-size:0.9rem; font-weight:600; color:#FFFFFF;">
+            ${escapeHtml(a.descripcion || 'Señal de impacto sísmico enviada desde la App Android')}
+          </div>
+
+          <div class="case-meta-grid">
+            <div>📍 <b>Ubicación GPS:</b> ${Number(a.lat).toFixed(5)}, ${Number(a.lng).toFixed(5)}</div>
+            <div>🏘️ <b>Distrito / Sector:</b> ${escapeHtml(a.distrito || 'Cayma')} — ${escapeHtml(a.zona_cercana || 'Zona de Riesgo')}</div>
+            <div>🚑 <b>Tiempo de Respuesta:</b> ${escapeHtml(infoC.prioridad)}</div>
+            <div>🏥 <b>Ficha Médica:</b> Sangre ${escapeHtml(a.tipo_sangre || 'O+')} | Vulnerable: ${escapeHtml(a.persona_vulnerable_hogar || 'Ninguna')}</div>
+            <div>📞 <b>Contacto Familiar:</b> ${escapeHtml(a.contactos_emergencia || '51959111222')}</div>
+            <div>🚓 <b>Unidad Asignada:</b> <span style="color:var(--gold);">${escapeHtml(a.unidad_asignada || 'Sin asignar aún')}</span></div>
+          </div>
+
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <select id="unit-${safeId}" style="background:#16181A; color:#FFF; border:1px solid #3F444B; padding:8px 10px; border-radius:8px; font-size:0.76rem; flex:1; min-width:210px;">
+              ${BASES_OPERATIVAS.map(b => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.nombre)}</option>`).join('')}
+            </select>
+            <button class="btn-action" style="background:var(--gold); color:#141618;" onclick="acudirEnAyudaTrazarRuta('${safeId}', ${Number(a.lat)}, ${Number(a.lng)})">
+              🗺️ Ubicar en Mapa y Trazar Ruta
+            </button>
+            <button class="btn-action" style="background:#10B981; color:#042414;" onclick="despacharUnidad('${safeId}')">
+              🚓 Despachar Unidad en Ayuda
+            </button>
+            <button class="btn-action" style="background:#2563EB; color:#FFF;" onclick="abrirChatCOE('${safeId}')">
+              💬 Chat / WhatsApp
+            </button>
+            <button class="btn-action" style="background:#374151; color:#D1D5DB;" onclick="archivarAlerta('${safeId}')">
+              ✓ Caso Atendido
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function acudirEnAyudaTrazarRuta(alertaId, destLat, destLng) {
+    const select = document.getElementById(`unit-${alertaId}`);
+    const unidadId = select ? select.value : BASES_OPERATIVAS[0].id;
+    const base = BASES_OPERATIVAS.find(b => b.id === unidadId) || BASES_OPERATIVAS[0];
+
+    abrirVentanaCOE('mapa');
+    routeLayer.clearLayers();
+    const banner = document.getElementById('route-banner');
+    banner.classList.add('visible');
+    document.getElementById('route-title').textContent = `🚓 ACUDIENDO EN AYUDA: ${base.nombre}`;
+    document.getElementById('route-details').textContent = 'Trazando camino más corto por calles hacia el dispositivo...';
+
+    try {
+      const url = `https://router.project-osrm.org/route/v1/driving/${base.lng},${base.lat};${destLng},${destLat}?overview=full&geometries=geojson`;
+      const resp = await fetch(url);
+      const data = await resp.json();
+      if (data.routes && data.routes.length > 0) {
+        const r = data.routes[0];
+        const coords = r.geometry.coordinates.map(c => [c[1], c[0]]);
+        const distKm = (r.distance / 1000).toFixed(2);
+        const etaMin = Math.max(1, Math.round(r.duration / 60));
+        const poly = L.polyline(coords, { color: '#C8A45D', weight: 6 }).addTo(routeLayer);
+        map.fitBounds(poly.getBounds(), { padding: [70, 70] });
+        document.getElementById('route-details').innerHTML =
+          `Distancia por calles: <b>${distKm} km</b> · Tiempo estimado de llegada: <b style="color:#34D399;">~${etaMin} min</b>`;
+        return;
+      }
+    } catch (_) {}
+
+    const poly = L.polyline([[base.lat, base.lng], [destLat, destLng]], { color: '#C8A45D', weight: 5 }).addTo(routeLayer);
+    map.fitBounds(poly.getBounds(), { padding: [70, 70] });
+    document.getElementById('route-details').textContent = 'Ruta trazada hacia la ubicación del usuario.';
+  }
+
+  function limpiarRuta() {
+    routeLayer.clearLayers();
+    document.getElementById('route-banner').classList.remove('visible');
+  }
+
+  function setFiltro(cat) {
+    filtroCategoria = cat;
+    renderizarDashboard();
+  }
+
+  async function despacharUnidad(alertaId) {
+    const select = document.getElementById(`unit-${alertaId}`);
+    const unidad = select ? select.value : BASES_OPERATIVAS[0].id;
+    const alerta = alertasActuales.find(a => a.alerta_id === alertaId);
+    await fetch(`/api/v1/alertas/${alertaId}/despachar`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ unidad })
+    });
+    await cargarDatosCOE();
+    if (alerta) {
+      acudirEnAyudaTrazarRuta(alertaId, Number(alerta.lat), Number(alerta.lng));
+    }
+  }
+
+  async function archivarAlerta(alertaId) {
+    limpiarRuta();
+    await fetch(`/api/v1/alertas/${alertaId}/archivar`, { method: 'PATCH' });
+    cargarDatosCOE();
+  }
+
+  function dibujarInfraestructuraGeografica(clima) {
+    geoRisksLayer.clearLayers();
+    safeZonesLayer.clearLayers();
+
+    (clima.cauces_torrenteras || []).forEach(cauce => {
+      L.polyline(cauce.coordenadas, {
+        color: '#C8A45D', weight: 4, opacity: 0.7, dashArray: '8, 6'
+      }).bindPopup(`<b>${cauce.nombre}</b><br>Riesgo: <b>${cauce.riesgo}</b>`).addTo(geoRisksLayer);
+    });
+
+    (clima.zonas_seguras || []).forEach(z => {
+      const safeIcon = L.divIcon({ html: `<div class="safe-marker" title="Punto Seguro"></div>`, className: '', iconSize: [20, 20], iconAnchor: [10, 10] });
+      L.marker([z.lat, z.lng], { icon: safeIcon })
+        .bindPopup(`<div style="color:#0f172a;"><b>🛡️ ${z.nombre}</b><br>Punto Seguro Oficial</div>`)
+        .addTo(safeZonesLayer);
+    });
+  }
+
+  function actualizarAnalitica(alertas) {
+    const conteo = { sismo: 0, deslizamiento: 0, incendio: 0, medica: 0, sos_critico: 0 };
+    alertas.forEach(a => { if (conteo[a.categoria] !== undefined) conteo[a.categoria]++; else conteo.sismo++; });
+    const total = Math.max(1, alertas.length);
+    const box = document.getElementById('stats-bars');
+    if (!box) return;
+    box.innerHTML = Object.entries(conteo).map(([cat, val]) => {
+      const pct = Math.round((val / total) * 100);
+      return `
+        <div style="margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; font-size:0.78rem; margin-bottom:4px;">
+            <span style="text-transform:uppercase; font-weight:700;">${cat}</span>
+            <b>${val} caso(s) (${alertas.length ? pct : 0}%)</b>
+          </div>
+          <div style="background:#16181A; height:9px; border-radius:5px; overflow:hidden;">
+            <div style="width:${alertas.length ? pct : 0}%; height:100%; background:var(--gold);"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function cargarDatosCOE() {
+    try {
+      const resMapa = await fetch('/api/v1/alertas/mapa-calor');
+      const dataMapa = await resMapa.json();
+
+      const clima = dataMapa.clima_y_torrenteras || {};
+      document.getElementById('w-torrentera').textContent = clima.riesgo_torrentera || 'BAJO';
+      const volcan = clima.actividad_volcanica || {};
+      document.getElementById('w-volcan').textContent = volcan.alerta_ceniza_volcanica ? 'ALERTA CENIZA' : 'ESTABLE';
+
+      dispositivosConectados = dataMapa.dispositivos_conectados || [];
+      alertasActuales = dataMapa.puntos || [];
+
+      const m = dataMapa.metricas_coe || {};
+      document.getElementById('kpi-activos').textContent = alertasActuales.length;
+      document.getElementById('kpi-dispositivos').textContent = Math.max(dispositivosConectados.length, alertasActuales.length);
+      document.getElementById('kpi-criticos').textContent = alertasActuales.filter(a => obtenerInfoComplejidad(a).cod === 'CRITICO').length;
+      document.getElementById('kpi-proceso').textContent = m.en_atencion ?? 0;
+      document.getElementById('sidebar-dev-count').textContent =
+        `Dispositivos App conectados: ${Math.max(dispositivosConectados.length, alertasActuales.length)}`;
+
+      dibujarInfraestructuraGeografica(clima);
+      renderizarDashboard();
+    } catch (e) {
+      console.error('Error cargando datos COE:', e);
+    }
+  }
+
+  async function activarSimulacroIGP() {
+    await fetch('/api/v1/alertas/igp/simular-sismo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ magnitud: 5.4, epicentro: '18 km SO de Cayma, Arequipa', profundidad_km: 24.0 })
+    });
+    abrirVentanaCOE('mapa');
+    cargarDatosCOE();
+  }
+
+  async function dispararFenomenoNatural(tipo) {
+    const resp = await fetch('/api/v1/alertas/fenomenos-naturales/simular', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tipo_fenomeno: tipo, latitud: CAYMA_CENTER[0], longitud: CAYMA_CENTER[1] })
+    });
+    const rep = await resp.json();
+    const box = document.getElementById('fenomenos-alert-box');
+    const alertas = rep.alertas_tempranas_activas || [];
+    if (alertas.length > 0 && box) {
+      box.style.borderColor = '#EF4444';
+      box.innerHTML = alertas.map(a => `
+        <div style="margin-bottom:6px;">
+          <b style="color:#FCA5A5;">🚨 ${escapeHtml(a.tipo)} (${escapeHtml(a.severidad)}) — ${escapeHtml(a.fuente_api)}</b>
+          <div style="color:#FFF; font-weight:700; margin-top:2px;">${escapeHtml(a.titulo)}</div>
+          <div style="color:var(--gold); font-size:0.78rem; margin-top:2px;">🛡️ ${escapeHtml(a.accion)}</div>
+        </div>
+      `).join('');
+    }
+    cargarDatosCOE();
+  }
+
+  async function restaurarMonitoreoFenomenos() {
+    await fetch('/api/v1/alertas/igp/desactivar-sismo', { method: 'POST' });
+    const box = document.getElementById('fenomenos-alert-box');
+    if (box) {
+      box.style.borderColor = '#10B981';
+      box.innerHTML = `<b style="color:#34D399;">✓ MONITOREO CIENTÍFICO MULTI-API ACTIVO EN AREQUIPA (SIN ANOMALÍAS)</b>`;
+    }
+    cargarDatosCOE();
+  }
+
+  async function cargarHospitalesTiempoReal() {
+    const q = (document.getElementById('hosp-search-input')?.value || '').trim();
+    const boxHighlight = document.getElementById('hospital-cercano-highlight');
+    const listContainer = document.getElementById('hospitales-live-list');
+    if (!listContainer) return;
+
+    try {
+      const resp = await fetch(`/api/v1/alertas/centros-salud?lat=${CAYMA_CENTER[0]}&lng=${CAYMA_CENTER[1]}&busqueda=${encodeURIComponent(q)}`);
+      const data = await resp.json();
+      const cercano = data.hospital_mas_cercano;
+      if (cercano && boxHighlight) {
+        boxHighlight.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <strong style="color:var(--gold);">⭐ ESTABLECIMIENTO MÁS CERCANO: ${escapeHtml(cercano.icono || '🏥')} ${escapeHtml(cercano.nombre)}</strong>
+              <div style="color:var(--text-muted); font-size:0.75rem; margin-top:2px;">
+                ${escapeHtml(cercano.subtipo)} · Distrito: <b>${escapeHtml(cercano.distrito)}</b> · Tel: <b>${escapeHtml(cercano.telefono)}</b> (${cercano.distancia_km} km)
+              </div>
+            </div>
+            <button class="pill-gold-btn" onclick="focalizarDispositivoEnMapa(${cercano.lat}, ${cercano.lng})">📍 Ver en Mapa en Vivo</button>
+          </div>
+        `;
+      }
+      const lista = data.centros_salud || [];
+      // Sincronizar tambien todos los hospitales, comisarias y bomberos reclamados en BASES_OPERATIVAS del mapa en vivo
+      lista.forEach(item => {
+        if (!item.lat || !item.lng || !item.nombre) return;
+        const ya = BASES_OPERATIVAS.some(b => Math.abs(b.lat - item.lat) < 0.0012 && Math.abs(b.lng - item.lng) < 0.0012);
+        if (!ya) {
+          const cat = item.categoria || 'hospital';
+          const corto = cat === 'policia' ? 'P' : (cat === 'bomberos' ? 'B' : 'H');
+          const clase = cat === 'policia' ? 'base-pnp' : (cat === 'bomberos' ? 'base-bomberos' : 'base-salud');
+          BASES_OPERATIVAS.push({
+            id: item.nombre,
+            nombre: item.nombre,
+            corto: corto,
+            clase: clase,
+            lat: Number(item.lat),
+            lng: Number(item.lng)
+          });
+        }
+      });
+      dibujarBasesOperativas();
+
+      listContainer.innerHTML = lista.slice(0, 36).map(h => `
+        <div style="background:#16181A; border:1px solid var(--border-dark); border-radius:11px; padding:12px; display:flex; flex-direction:column; gap:6px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
+            <strong style="color:#FFF; font-size:0.83rem;">${escapeHtml(h.icono || '🏥')} ${escapeHtml(h.nombre)}</strong>
+            <span style="color:var(--gold); font-weight:800; font-size:0.73rem; white-space:nowrap;">${h.distancia_km} km</span>
+          </div>
+          <div style="color:var(--text-muted); font-size:0.73rem;">
+            ${escapeHtml(h.subtipo)} · <b>${escapeHtml(h.distrito)}</b> · 📞 ${escapeHtml(h.telefono)}
+          </div>
+          <div style="display:flex; gap:6px; margin-top:4px;">
+            <button class="pill-dark-btn" style="font-size:0.71rem; padding:5px 9px;" onclick="focalizarDispositivoEnMapa(${h.lat}, ${h.lng})">📍 Ver en Mapa</button>
+            <button class="pill-dark-btn" style="font-size:0.71rem; padding:5px 9px;" onclick="window.open('${escapeHtml(h.google_maps_url)}', '_blank')">🗺️ Ruta Google Maps ↗</button>
+          </div>
+        </div>
+      `).join('');
+    } catch (_) {}
+  }
+
+  async function abrirChatCOE(alertaId) {
+    alertaChatActivaId = alertaId;
+    const alerta = alertasActuales.find(a => a.alerta_id === alertaId);
+    document.getElementById('chat-modal-sub').textContent =
+      alerta ? `${alerta.nombre_usuario} (${alerta.distrito}) — ${obtenerInfoComplejidad(alerta).etiqueta}` : `Caso #${alertaId.slice(0, 8)}`;
+    if (alerta && alerta.contactos_emergencia) {
+      document.getElementById('chat-coe-phone').value = alerta.contactos_emergencia.split(',')[0].trim();
+    }
+    document.getElementById('chat-modal-backdrop').classList.add('open');
+    await recargarMensajesChatCOE();
+  }
+
+  function cerrarChatCOE() {
+    alertaChatActivaId = null;
+    document.getElementById('chat-modal-backdrop').classList.remove('open');
+  }
+
+  async function recargarMensajesChatCOE() {
+    if (!alertaChatActivaId) return;
+    const box = document.getElementById('chat-messages-box');
+    const resp = await fetch(`/api/v1/alertas/${alertaChatActivaId}/chat`);
+    const data = await resp.json();
+    const mensajes = data.mensajes || [];
+    box.innerHTML = mensajes.map(m => `
+      <div style="background:#25282C; border-left:3px solid ${m.rol === 'coe' ? '#C8A45D' : '#EF4444'}; padding:8px 11px; border-radius:7px; font-size:0.78rem;">
+        <div style="color:var(--gold); font-weight:700; font-size:0.7rem;">${escapeHtml(m.nombre_remitente)}</div>
+        <div style="color:#FFF; margin-top:2px;">${escapeHtml(m.mensaje)}</div>
+      </div>
+    `).join('');
+  }
+
+  async function enviarMensajeDesdeCOE(abrirWhatsApp) {
+    if (!alertaChatActivaId) return;
+    const input = document.getElementById('chat-coe-input');
+    const phoneInput = document.getElementById('chat-coe-phone');
+    const texto = input.value.trim();
+    if (!texto) return;
+    input.value = '';
+
+    await fetch(`/api/v1/alertas/${alertaChatActivaId}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        remitente_id: 'coe_central_cayma',
+        nombre_remitente: operadorActualCOE ? operadorActualCOE.nombre_completo : 'Central COE Cayma',
+        rol: 'coe',
+        mensaje: texto
+      })
+    });
+    await recargarMensajesChatCOE();
+
+    if (abrirWhatsApp) {
+      const tel = (phoneInput.value || '').replace(/\D/g, '') || '51959111222';
+      const alerta = alertasActuales.find(a => a.alerta_id === alertaChatActivaId);
+      const latTxt = alerta ? `${Number(alerta.lat).toFixed(4)}, ${Number(alerta.lng).toFixed(4)}` : '';
+      const waTexto = encodeURIComponent(`🚨 *CENTRAL SIAT-AQP — UNIDAD EN CAMINO*\n${texto}${latTxt ? '\n📍 Coordenadas: ' + latTxt : ''}`);
+      window.open(`https://wa.me/${tel}?text=${waTexto}`, '_blank');
+    }
+  }
+
+  verificarSesionAdminGuardada();
+  dibujarBasesOperativas();
+  cargarDatosCOE();
+  cargarHospitalesTiempoReal();
+  setInterval(cargarDatosCOE, 4000);
+</script>
+</body>
+</html>

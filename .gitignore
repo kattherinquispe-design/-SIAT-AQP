@@ -1,0 +1,42 @@
+﻿# Archivos de compilacion Android y Gradle (se incluyen los APK compilados oficiales SIAT-AQP)
+!*.apk
+!*.apk.idsig
+*.aab
+*.ap_
+*.dex
+*.class
+bin/
+gen/
+out/
+build/
+.gradle/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Python y entornos virtuales
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+
+# Credenciales y llaves sensibles
+.env
+*.env
+*firebase*adminsdk*.json
+serviceAccountKey.json
+*.jks
+*.keystore
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+*.hprof
+
+resumen.txt
