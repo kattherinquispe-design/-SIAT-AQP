@@ -1691,7 +1691,26 @@
     const banner = document.getElementById('route-banner');
     banner.classList.add('visible');
     document.getElementById('route-title').textContent = `🚓 ACUDIENDO EN AYUDA: ${base.nombre}`;
-    document.getElementById('route-details').textContent = 'Trazando camino más corto por calles hacia el dispositivo...';
+    document.getElementById('route-details').textContent = 'Calculando ruta óptima con tráfico en vivo (TomTom / OSRM API)...';
+
+    try {
+      const apiUrl = `/api/v1/alertas/tomtom/ruta?orig_lat=${base.lat}&orig_lng=${base.lng}&dest_lat=${destLat}&dest_lng=${destLng}`;
+      const respApi = await fetch(apiUrl);
+      if (respApi.ok) {
+        const ruta = await respApi.json();
+        if (ruta.coordinates && ruta.coordinates.length > 0) {
+          const distKm = (ruta.distance_meters / 1000).toFixed(2);
+          const etaMin = Math.max(1, Math.round(ruta.duration_seconds / 60));
+          const demoraMin = Math.round((ruta.traffic_delay_seconds || 0) / 60);
+          const poly = L.polyline(ruta.coordinates, { color: '#C8A45D', weight: 6 }).addTo(routeLayer);
+          map.fitBounds(poly.getBounds(), { padding: [70, 70] });
+          const textoDemora = demoraMin > 0 ? ` · Demora tráfico: <b style="color:#FBBF24;">+${demoraMin} min</b>` : '';
+          document.getElementById('route-details').innerHTML =
+            `Distancia por calles: <b>${distKm} km</b> · ETA: <b style="color:#34D399;">~${etaMin} min</b>${textoDemora} · <span style="opacity:0.85;">${ruta.source}</span>`;
+          return;
+        }
+      }
+    } catch (_) {}
 
     try {
       const url = `https://router.project-osrm.org/route/v1/driving/${base.lng},${base.lat};${destLng},${destLat}?overview=full&geometries=geojson`;

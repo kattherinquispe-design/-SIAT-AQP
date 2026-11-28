@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     TELEGRAM_BOT_TOKEN: str = ""              # Token de @BotFather
     TELEGRAM_CHAT_ID: str = "@AlertaArequipaCOE"  # ID de grupo/canal de Serenazgo y vecinos
 
+    # Integracion TomTom Maps / Routing / Traffic / Search API
+    TOMTOM_API_KEY: str = ""                  # Clave de TomTom Developer (https://developer.tomtom.com/)
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8-sig", extra="ignore")
 
 settings = Settings()

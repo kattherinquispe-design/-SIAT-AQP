@@ -1,6 +1,7 @@
 import hashlib
 import json
 import math
+import os
 import urllib.parse
 import urllib.request
 import uuid
@@ -10,6 +11,83 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "app" / "static"
+
+
+def _cargar_tomtom_api_key() -> str:
+    env_val = os.getenv("TOMTOM_API_KEY", "").strip()
+    if env_val and env_val != "TU_CLAVE_TOMTOM_AQUI":
+        return env_val
+    for env_path in (BASE_DIR / ".env", BASE_DIR.parent / ".env"):
+        if env_path.exists():
+            try:
+                for raw_line in env_path.read_text(encoding="utf-8-sig").splitlines():
+                    line = raw_line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    k, v = line.split("=", 1)
+                    if k.strip() == "TOMTOM_API_KEY":
+                        val = v.strip().strip('"').strip("'")
+                        if val and val != "TU_CLAVE_TOMTOM_AQUI":
+                            return val
+            except Exception:
+                pass
+    return ""
+
+
+def _http_get_json_sync(url: str, timeout: float = 5.0) -> dict | None:
+    try:
+        req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "SIAT-AQP/2.1"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        return None
+
+
+def _tomtom_route_sync(orig_lat: float, orig_lng: float, dest_lat: float, dest_lng: float, route_type: str = "fastest") -> dict | None:
+    api_key = _cargar_tomtom_api_key()
+    safe_type = route_type if route_type in {"fastest", "shortest", "eco"} else "fastest"
+    if api_key:
+        params = urllib.parse.urlencode({
+            "key": api_key,
+            "traffic": "true",
+            "travelMode": "car",
+            "routeType": safe_type,
+            "computeTravelTimeFor": "all",
+        })
+        url = f"https://api.tomtom.com/routing/1/calculateRoute/{orig_lat},{orig_lng}:{dest_lat},{dest_lng}/json?{params}"
+        data = _http_get_json_sync(url, timeout=7.0)
+        routes = (data or {}).get("routes") or []
+        if routes:
+            r0 = routes[0]
+            summary = r0.get("summary") or {}
+            legs = r0.get("legs") or []
+            raw_pts = legs[0].get("points", []) if legs else []
+            return {
+                "distance_meters": int(summary.get("lengthInMeters", 0)),
+                "duration_seconds": int(summary.get("travelTimeInSeconds", 0)),
+                "traffic_delay_seconds": int(summary.get("trafficDelayInSeconds", 0)),
+                "eta": summary.get("arrivalTime"),
+                "coordinates": [[p["latitude"], p["longitude"]] for p in raw_pts if "latitude" in p and "longitude" in p],
+                "source": "TomTom Routing API",
+            }
+    osrm_url = (
+        f"https://router.project-osrm.org/route/v1/driving/"
+        f"{orig_lng},{orig_lat};{dest_lng},{dest_lat}?overview=full&geometries=geojson"
+    )
+    osrm_data = _http_get_json_sync(osrm_url, timeout=5.0)
+    routes = (osrm_data or {}).get("routes") or []
+    if routes:
+        r0 = routes[0]
+        coords = [[c[1], c[0]] for c in (r0.get("geometry", {}).get("coordinates") or [])]
+        return {
+            "distance_meters": int(round(float(r0.get("distance", 0)))),
+            "duration_seconds": int(round(float(r0.get("duration", 0)))),
+            "traffic_delay_seconds": 0,
+            "eta": None,
+            "coordinates": coords,
+            "source": "OSRM Routing API (Fallback)",
+        }
+    return None
 
 # Importar catalogos y funciones geometricas puras desde external_risks (mockeando httpx si no esta instalado)
 import sys
@@ -562,8 +640,94 @@ class AlertaCoeHandler(BaseHTTPRequestHandler):
                 "status": "online",
                 "ia_modelo_cargado": True,
                 "firebase_conectado": True,
-                "supabase_conectado": True
+                "supabase_conectado": True,
+                "tomtom_configurado": bool(_cargar_tomtom_api_key())
             })
+        if path == "/api/v1/alertas/tomtom/estado":
+            return self._send_json({
+                "configured": bool(_cargar_tomtom_api_key()),
+                "provider": "TomTom Maps, Routing, Traffic & Search API"
+            })
+        if path == "/api/v1/alertas/tomtom/ruta":
+            orig_lat = float((qs.get("orig_lat") or [-16.3425])[0])
+            orig_lng = float((qs.get("orig_lng") or [-71.5467])[0])
+            dest_lat = float((qs.get("dest_lat") or [-16.3989])[0])
+            dest_lng = float((qs.get("dest_lng") or [-71.5350])[0])
+            route_type = (qs.get("route_type") or ["fastest"])[0]
+            ruta = _tomtom_route_sync(orig_lat, orig_lng, dest_lat, dest_lng, route_type)
+            if ruta is None:
+                return self._send_json({"detail": "No se pudo calcular la ruta en TomTom ni en OSRM."}, 502)
+            return self._send_json(ruta)
+        if path == "/api/v1/alertas/tomtom/reverse-geocode":
+            api_key = _cargar_tomtom_api_key()
+            if not api_key:
+                return self._send_json({"detail": "TOMTOM_API_KEY no configurada en el backend."}, 503)
+            lat = float((qs.get("lat") or [-16.3425])[0])
+            lng = float((qs.get("lng") or [-71.5467])[0])
+            params = urllib.parse.urlencode({"key": api_key, "language": "es-419"})
+            data = _http_get_json_sync(f"https://api.tomtom.com/search/2/reverseGeocode/{lat},{lng}.json?{params}")
+            addrs = (data or {}).get("addresses") or []
+            if not addrs:
+                return self._send_json({"detail": "No se pudo obtener la dirección desde TomTom."}, 502)
+            addr = addrs[0].get("address") or {}
+            return self._send_json({
+                "formatted": addr.get("freeformAddress", ""),
+                "street": addr.get("streetName", ""),
+                "district": addr.get("municipalitySubdivision", ""),
+                "city": addr.get("municipality", "Arequipa"),
+                "country": addr.get("country", "Perú"),
+                "source": "TomTom Reverse Geocode API"
+            })
+        if path == "/api/v1/alertas/tomtom/trafico":
+            api_key = _cargar_tomtom_api_key()
+            if not api_key:
+                return self._send_json({"detail": "TOMTOM_API_KEY no configurada en el backend."}, 503)
+            lat = float((qs.get("lat") or [-16.3989])[0])
+            lng = float((qs.get("lng") or [-71.5350])[0])
+            params = urllib.parse.urlencode({"key": api_key, "point": f"{lat},{lng}", "unit": "KMPH"})
+            data = _http_get_json_sync(f"https://api.tomtom.com/traffic/services/4/flowSegmentData/relative0/10/json?{params}")
+            flow = (data or {}).get("flowSegmentData")
+            if not flow:
+                return self._send_json({"detail": "No se pudo consultar el flujo de tráfico en TomTom."}, 502)
+            return self._send_json({
+                "current_speed_kmh": flow.get("currentSpeed"),
+                "free_flow_speed_kmh": flow.get("freeFlowSpeed"),
+                "current_travel_time_sec": flow.get("currentTravelTime"),
+                "free_flow_travel_time_sec": flow.get("freeFlowTravelTime"),
+                "confidence": flow.get("confidence", 0),
+                "road_closure": bool(flow.get("roadClosure", False)),
+                "source": "TomTom Traffic Flow API"
+            })
+        if path == "/api/v1/alertas/tomtom/pois":
+            api_key = _cargar_tomtom_api_key()
+            if not api_key:
+                return self._send_json({"detail": "TOMTOM_API_KEY no configurada en el backend."}, 503)
+            lat = float((qs.get("lat") or [-16.3425])[0])
+            lng = float((qs.get("lng") or [-71.5467])[0])
+            tipo = (qs.get("tipo") or ["all"])[0].lower()
+            cat_map = {"hospital": "7321", "policia": "7322", "police": "7322", "fuel": "7311", "repair": "7310"}
+            cats = [cat_map[tipo]] if tipo in cat_map else ["7321", "7322"]
+            pois = []
+            for cat in cats:
+                params = urllib.parse.urlencode({"key": api_key, "categorySet": cat, "lat": lat, "lon": lng, "radius": 5000, "limit": 10, "language": "es-419"})
+                data = _http_get_json_sync(f"https://api.tomtom.com/search/2/categorySearch/.json?{params}")
+                for item in (data or {}).get("results") or []:
+                    pos = item.get("position") or {}
+                    poi = item.get("poi") or {}
+                    if "lat" in pos and "lon" in pos:
+                        pois.append({
+                            "id": item.get("id", ""),
+                            "name": poi.get("name", "Punto de auxilio"),
+                            "category": (poi.get("categories") or [cat])[0],
+                            "phone": poi.get("phone"),
+                            "distance_meters": int(round(item.get("dist", 0))),
+                            "address": (item.get("address") or {}).get("freeformAddress", ""),
+                            "lat": float(pos["lat"]),
+                            "lng": float(pos["lon"]),
+                            "source": "TomTom Search POI API"
+                        })
+            pois.sort(key=lambda x: x["distance_meters"])
+            return self._send_json({"total": len(pois), "pois": pois[:10], "source": "TomTom Search POI API"})
         if path == "/api/v1/alertas/centros-salud":
             lat = float((qs.get("lat") or [-16.3425])[0])
             lng = float((qs.get("lng") or [-71.5467])[0])

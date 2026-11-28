@@ -1,6 +1,7 @@
 ﻿import random
 from fastapi import APIRouter, Request, HTTPException, Query
 from fastapi.responses import PlainTextResponse
+import httpx
 from pydantic import BaseModel
 from slowapi import Limiter
 from slowapi.util import get_remote_address
@@ -15,6 +16,7 @@ from app.services.db_redundancy import db_manager
 from app.ml.classifier import ia_classifier
 from app.integrations.whatsapp_service import whatsapp_service
 from app.integrations.telegram_service import telegram_service
+from app.integrations.tomtom_service import tomtom_service
 from app.integrations.external_risks import (
     obtener_riesgo_climatico_cayma,
     obtener_fenomenos_naturales_multifuente,
@@ -609,13 +611,115 @@ async def webhook_bot_telegram(request: Request):
     })
     return {"modo": "NUEVA_ALERTA_DESDE_TELEGRAM", "alerta": resultado, "telegram": tg_notif}
 
+@router.get("/tomtom/estado")
+async def estado_tomtom():
+    return {
+        "configured": tomtom_service.is_configured(),
+        "provider": "TomTom Maps, Routing, Traffic & Search API",
+    }
+
+
+@router.get("/tomtom/reverse-geocode")
+async def tomtom_reverse_geocode(
+    lat: float = Query(..., description="Latitud GPS"),
+    lng: float = Query(..., description="Longitud GPS"),
+):
+    if not tomtom_service.is_configured():
+        raise HTTPException(status_code=503, detail="TOMTOM_API_KEY no configurada en el backend.")
+    data = await tomtom_service.reverse_geocode(lat, lng)
+    if data is None:
+        raise HTTPException(status_code=502, detail="No se pudo obtener la dirección desde TomTom.")
+    return data
+
+
+@router.get("/tomtom/ruta")
+async def tomtom_calcular_ruta(
+    orig_lat: float = Query(..., description="Latitud de origen"),
+    orig_lng: float = Query(..., description="Longitud de origen"),
+    dest_lat: float = Query(..., description="Latitud de destino"),
+    dest_lng: float = Query(..., description="Longitud de destino"),
+    route_type: str = Query("fastest", description="fastest, shortest o eco"),
+):
+    ruta = await tomtom_service.calculate_route(orig_lat, orig_lng, dest_lat, dest_lng, route_type=route_type)
+    if ruta is not None:
+        return ruta
+
+    # Fallback automatico a OSRM si TomTom no esta configurado o falla
+    url_osrm = (
+        f"https://router.project-osrm.org/route/v1/driving/"
+        f"{orig_lng},{orig_lat};{dest_lng},{dest_lat}?overview=full&geometries=geojson"
+    )
+    try:
+        async with httpx.AsyncClient(timeout=5.0) as client:
+            resp = await client.get(url_osrm)
+        if resp.status_code == 200:
+            routes = resp.json().get("routes") or []
+            if routes:
+                r0 = routes[0]
+                coords = [[c[1], c[0]] for c in (r0.get("geometry", {}).get("coordinates") or [])]
+                return {
+                    "distance_meters": int(round(float(r0.get("distance", 0)))),
+                    "duration_seconds": int(round(float(r0.get("duration", 0)))),
+                    "traffic_delay_seconds": 0,
+                    "eta": None,
+                    "coordinates": coords,
+                    "source": "OSRM Routing API (Fallback)",
+                }
+    except Exception:
+        pass
+
+    raise HTTPException(status_code=502, detail="No se pudo calcular la ruta en TomTom ni en OSRM.")
+
+
+@router.get("/tomtom/trafico")
+async def tomtom_flujo_trafico(
+    lat: float = Query(-16.3989, description="Latitud del tramo vial"),
+    lng: float = Query(-71.5350, description="Longitud del tramo vial"),
+):
+    if not tomtom_service.is_configured():
+        raise HTTPException(status_code=503, detail="TOMTOM_API_KEY no configurada en el backend.")
+    data = await tomtom_service.flow_segment(lat, lng)
+    if data is None:
+        raise HTTPException(status_code=502, detail="No se pudo consultar el flujo de tráfico en TomTom.")
+    return data
+
+
+@router.get("/tomtom/incidentes")
+async def tomtom_incidentes_trafico(
+    bbox: str = Query("-71.6900,-16.5200,-71.3950,-16.2450", description="minLon,minLat,maxLon,maxLat"),
+):
+    if not tomtom_service.is_configured():
+        raise HTTPException(status_code=503, detail="TOMTOM_API_KEY no configurada en el backend.")
+    data = await tomtom_service.traffic_incidents(bbox=bbox)
+    if data is None:
+        raise HTTPException(status_code=502, detail="No se pudieron consultar incidentes viales en TomTom.")
+    return {"total": len(data), "incidentes": data, "source": "TomTom Traffic Incidents API"}
+
+
+@router.get("/tomtom/pois")
+async def tomtom_buscar_pois(
+    lat: float = Query(-16.3425, description="Latitud GPS"),
+    lng: float = Query(-71.5467, description="Longitud GPS"),
+    tipo: str = Query("all", description="hospital, policia, fuel, repair o all"),
+    radio: int = Query(5000, ge=500, le=30000),
+    limite: int = Query(10, ge=1, le=25),
+):
+    if not tomtom_service.is_configured():
+        raise HTTPException(status_code=503, detail="TOMTOM_API_KEY no configurada en el backend.")
+    pois = await tomtom_service.search_emergency_pois(lat, lng, poi_type=tipo, radius=radio, limit=limite)
+    if pois is None:
+        raise HTTPException(status_code=502, detail="No se pudieron consultar POIs en TomTom.")
+    return {"total": len(pois), "pois": pois, "source": "TomTom Search POI API"}
+
+
 @router.get("/health")
 async def health_check():
     return {
         "status": "online",
         "ia_modelo_cargado": ia_classifier.fallback_model is not None,
         "firebase_conectado": db_manager.firebase_ready,
-        "supabase_conectado": db_manager.supabase_ready
+        "supabase_conectado": db_manager.supabase_ready,
+        "tomtom_configurado": tomtom_service.is_configured(),
     }
 
 

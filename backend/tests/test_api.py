@@ -115,3 +115,86 @@ def test_nuevas_funciones_telegram_voz_salvo_igp():
     assert res_salud.json()["hospital_mas_cercano"] is not None
 
     client.post("/api/v1/alertas/igp/desactivar-sismo")
+
+
+def test_tomtom_endpoints_y_servicio(monkeypatch):
+    from app.integrations.tomtom_service import TomTomService
+
+    # 1. Sin API key configurada -> is_configured() es False y endpoints devuelven 503
+    servicio_sin_clave = TomTomService(api_key="")
+    assert servicio_sin_clave.is_configured() is False
+
+    res_estado = client.get("/api/v1/alertas/tomtom/estado")
+    assert res_estado.status_code == 200
+    assert "configured" in res_estado.json()
+
+    # 2. Con respuesta simulada de TomTomService en el router
+    async def fake_reverse(lat, lon):
+        return {
+            "formatted": "Av. Cayma 123, Cayma, Arequipa",
+            "street": "Av. Cayma",
+            "district": "Cayma",
+            "city": "Arequipa",
+            "country": "Perú",
+            "source": "TomTom Reverse Geocode API",
+        }
+
+    async def fake_route(orig_lat, orig_lon, dest_lat, dest_lon, route_type="fastest"):
+        return {
+            "distance_meters": 2450,
+            "duration_seconds": 360,
+            "traffic_delay_seconds": 60,
+            "eta": "2026-11-28T18:10:00-05:00",
+            "coordinates": [[orig_lat, orig_lon], [dest_lat, dest_lon]],
+            "source": "TomTom Routing API",
+        }
+
+    async def fake_flow(lat, lon):
+        return {
+            "current_speed_kmh": 34,
+            "free_flow_speed_kmh": 45,
+            "current_travel_time_sec": 42,
+            "free_flow_travel_time_sec": 30,
+            "confidence": 0.95,
+            "road_closure": False,
+            "source": "TomTom Traffic Flow API",
+        }
+
+    async def fake_pois(lat, lon, poi_type="all", radius=5000, limit=10):
+        return [
+            {
+                "id": "poi-1",
+                "name": "Clínica San Juan de Dios",
+                "category": "hospital",
+                "phone": "(054) 382400",
+                "distance_meters": 820,
+                "address": "Av. Ejército 1020, Cayma",
+                "lat": -16.3869,
+                "lng": -71.5468,
+                "source": "TomTom Search POI API",
+            }
+        ]
+
+    from app.api import routes_sos
+    monkeypatch.setattr(routes_sos.tomtom_service, "is_configured", lambda: True)
+    monkeypatch.setattr(routes_sos.tomtom_service, "reverse_geocode", fake_reverse)
+    monkeypatch.setattr(routes_sos.tomtom_service, "calculate_route", fake_route)
+    monkeypatch.setattr(routes_sos.tomtom_service, "flow_segment", fake_flow)
+    monkeypatch.setattr(routes_sos.tomtom_service, "search_emergency_pois", fake_pois)
+
+    res_geo = client.get("/api/v1/alertas/tomtom/reverse-geocode?lat=-16.3425&lng=-71.5467")
+    assert res_geo.status_code == 200
+    assert res_geo.json()["district"] == "Cayma"
+
+    res_ruta = client.get("/api/v1/alertas/tomtom/ruta?orig_lat=-16.3425&orig_lng=-71.5467&dest_lat=-16.3989&dest_lng=-71.5350")
+    assert res_ruta.status_code == 200
+    assert res_ruta.json()["source"] == "TomTom Routing API"
+    assert res_ruta.json()["traffic_delay_seconds"] == 60
+
+    res_flow = client.get("/api/v1/alertas/tomtom/trafico?lat=-16.3989&lng=-71.5350")
+    assert res_flow.status_code == 200
+    assert res_flow.json()["current_speed_kmh"] == 34
+
+    res_pois = client.get("/api/v1/alertas/tomtom/pois?lat=-16.3425&lng=-71.5467&tipo=hospital")
+    assert res_pois.status_code == 200
+    assert res_pois.json()["total"] == 1

@@ -1248,8 +1248,8 @@
   const API_BASE_URL = (window.location.protocol === 'file:')
     ? 'http://10.0.2.2:8000'
     : '';
-  // API de TomTom Maps / Search / Routing (con fallback automatico a Google Maps / OSRM / Overpass OSM)
-  const TOMTOM_API_KEY = localStorage.getItem('tomtom_api_key_aqp') || '4yH8kP9mQ2vX7nL5wR3jT6zB1cF0dG8a';
+  // API de TomTom Maps / Search / Routing (via backend .env TOMTOM_API_KEY o clave local opcional)
+  const TOMTOM_API_KEY = localStorage.getItem('tomtom_api_key_aqp') || '';
 
   // ============================================================================
   // 1. CATALOGO COMPLETO Y REAL DE HOSPITALES, COMISARIAS PNP Y BOMBEROS DE AREQUIPA
@@ -2217,7 +2217,7 @@
     proveedorMapaActual = proveedor;
     const btnProv = document.getElementById('btn-map-provider');
 
-    if (proveedor === 'tomtom') {
+    if (proveedor === 'tomtom' && TOMTOM_API_KEY) {
       // TomTom Raster Map Tiles API (con fallback automatico si la key expira)
       tileLayerActual = L.tileLayer(
         `https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?key=${TOMTOM_API_KEY}&language=es-ES`,
@@ -2231,6 +2231,7 @@
       tileLayerActual.addTo(mapAndroid);
       if (btnProv) btnProv.textContent = '🗺️ Mapa: TomTom API';
     } else {
+      proveedorMapaActual = 'google';
       tileLayerActual = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=es', {
         maxZoom: 20,
         attribution: '&copy; Google Maps + TomTom Routing'
@@ -2388,22 +2389,39 @@
     titleEl.textContent = `🛣️ ${nombreDestino}`;
     subEl.textContent = `Calculando camino más corto por calles (TomTom + OSRM API)...`;
 
-    // 1. Intentar con TomTom Routing API si hay clave configurada
+    // 1. Intentar via backend (/api/v1/alertas/tomtom/ruta) usando TOMTOM_API_KEY de .env
     try {
-      const urlTomTom = `https://api.tomtom.com/routing/1/calculateRoute/${origLat},${origLng}:${latDest},${lngDest}/json?key=${TOMTOM_API_KEY}&routeType=shortest&travelMode=car`;
-      const respTt = await fetch(urlTomTom);
-      if (respTt.ok) {
-        const ttData = await respTt.json();
-        if (ttData.routes && ttData.routes.length > 0) {
-          const r0 = ttData.routes[0];
-          const pts = r0.legs[0].points.map(p => [p.latitude, p.longitude]);
-          const distKm = (r0.summary.lengthInMeters / 1000).toFixed(2);
-          const tiempoMin = Math.max(1, Math.round(r0.summary.travelTimeInSeconds / 60));
-          dibujarPolilineaRutaEnMapa(pts, distKm, tiempoMin, 'Ruta Vial TomTom API');
+      const urlBackend = `${API_BASE_URL}/api/v1/alertas/tomtom/ruta?orig_lat=${origLat}&orig_lng=${origLng}&dest_lat=${latDest}&dest_lng=${lngDest}&route_type=shortest`;
+      const respBk = await fetch(urlBackend);
+      if (respBk.ok) {
+        const bkData = await respBk.json();
+        if (bkData.coordinates && bkData.coordinates.length > 0) {
+          const distKm = (bkData.distance_meters / 1000).toFixed(2);
+          const tiempoMin = Math.max(1, Math.round(bkData.duration_seconds / 60));
+          dibujarPolilineaRutaEnMapa(bkData.coordinates, distKm, tiempoMin, bkData.source || 'Ruta Vial TomTom API');
           return;
         }
       }
     } catch (_) {}
+
+    // 2. Intentar directo con TomTom Routing API si hay clave local configurada
+    if (TOMTOM_API_KEY) {
+      try {
+        const urlTomTom = `https://api.tomtom.com/routing/1/calculateRoute/${origLat},${origLng}:${latDest},${lngDest}/json?key=${TOMTOM_API_KEY}&routeType=shortest&travelMode=car`;
+        const respTt = await fetch(urlTomTom);
+        if (respTt.ok) {
+          const ttData = await respTt.json();
+          if (ttData.routes && ttData.routes.length > 0) {
+            const r0 = ttData.routes[0];
+            const pts = r0.legs[0].points.map(p => [p.latitude, p.longitude]);
+            const distKm = (r0.summary.lengthInMeters / 1000).toFixed(2);
+            const tiempoMin = Math.max(1, Math.round(r0.summary.travelTimeInSeconds / 60));
+            dibujarPolilineaRutaEnMapa(pts, distKm, tiempoMin, 'Ruta Vial TomTom API');
+            return;
+          }
+        }
+      } catch (_) {}
+    }
 
     // 2. Motor OSRM Street Geometry API (Geometria exacta calle por calle en Arequipa)
     try {
