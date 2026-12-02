@@ -1036,22 +1036,22 @@
     <div id="pane-inicio" class="tab-pane active">
       <div class="main-scroll">
 
-        <!-- 1. TARJETA SISMICA COMPACTA CON DESPLEGABLE HACIA ABAJO (DISEÑO IMAGEN 2) -->
-        <div class="seismic-voice-card" id="seismic-voice-card">
+        <!-- 1. TARJETA DE MONITOREO REAL (SISMOS + FENOMENOS AMBIENTALES EN TU UBICACION EN TIEMPO REAL) -->
+        <div class="seismic-voice-card safe-confirmed" id="seismic-voice-card">
           <div class="seismic-compact-header" onclick="toggleSeismicDropdown()">
-            <div class="mag-circle" id="mag-circle-box">
-              <span style="font-size:1.22rem;" id="mag-value-txt">5.6</span>
-              <span style="font-size:0.54rem; font-weight:800; letter-spacing:0.4px;">RICHTER</span>
+            <div class="mag-circle" id="mag-circle-box" style="background:#0F766E;">
+              <span style="font-size:1.05rem;" id="mag-value-txt">OK</span>
+              <span style="font-size:0.52rem; font-weight:800; letter-spacing:0.4px;" id="mag-unit-txt">EN VIVO</span>
             </div>
             <div>
               <div class="seismic-elegant-title" id="impact-title-txt">
-                Sismo detectado
+                Monitoreo real activo
               </div>
               <div class="seismic-short-sub" id="impact-detail-txt">
-                Impacto fuerte · 0.44 G
+                Consultando sismos USGS y clima en tu GPS...
               </div>
               <div class="seismic-time-place" id="impact-place-txt">
-                Hace instantes · Cayma
+                Ubicación en tiempo real · GPS activo
               </div>
             </div>
             <button class="btn-dropdown-toggle" id="btn-seismic-dropdown" type="button" onclick="event.stopPropagation(); toggleSeismicDropdown();">
@@ -1059,29 +1059,37 @@
             </button>
           </div>
 
-          <div style="font-size:0.88rem; font-weight:800; color:#0F172A; padding-top:2px;">
-            ¿Necesitas ayuda?
+          <!-- PANEL DE FENOMENOS AMBIENTALES EN VIVO (LLUVIAS, TORMENTAS, VIENTO, AIRE, SISMOS) -->
+          <div id="env-live-panel" style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:10px; padding:8px 10px; font-size:0.72rem; color:#0F172A; display:flex; flex-direction:column; gap:5px;">
+            <div id="env-alert-banner" style="display:none; background:#FEF2F2; border:1px solid #EF4444; color:#991B1B; padding:7px 9px; border-radius:8px; font-weight:700; line-height:1.35;"></div>
+            <div id="env-metrics-row" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+              <span style="background:#EFF6FF; color:#1D4ED8; padding:2px 7px; border-radius:999px; font-weight:700;" id="env-rain-pill">🌧️ Lluvia: --</span>
+              <span style="background:#FEF3C7; color:#92400E; padding:2px 7px; border-radius:999px; font-weight:700;" id="env-temp-pill">🌡️ --°C</span>
+              <span style="background:#ECFEFF; color:#0E7490; padding:2px 7px; border-radius:999px; font-weight:700;" id="env-wind-pill">💨 -- km/h</span>
+              <span style="background:#F0FDF4; color:#166534; padding:2px 7px; border-radius:999px; font-weight:700;" id="env-air-pill">🌫️ Aire: --</span>
+              <span style="background:#FEF2F2; color:#991B1B; padding:2px 7px; border-radius:999px; font-weight:700;" id="env-quake-pill">🌋 Sismo cercano: --</span>
+            </div>
           </div>
 
           <!-- DESPLEGABLE HACIA ABAJO CON EL MENSAJE RESUMIDO -->
           <div class="seismic-dropdown-body" id="seismic-dropdown-body">
             <div id="voice-assistant-speech">
-              🔊 <b>Mensaje de voz:</b> "Sismo de magnitud 5.6 (0.44 G) detectado en tu ubicación. Estás en zona de riesgo. ¿Necesitas ayuda? Di <b>SÍ</b> para enviar tu ubicación o <b>NO</b> para cancelar."
+              📡 <b>Monitoreo continuo:</b> Tu ubicación GPS en tiempo real se compara con USGS (sismos), Open-Meteo (lluvias, tormentas, vientos), CAMS (calidad de aire/ceniza), GloFAS (inundaciones) y NASA EONET.
             </div>
           </div>
 
           <!-- ESCUCHA DE VOZ COMPACTA Y BOTONES SÍ / NO -->
           <div class="voice-compact-bar" id="mic-status-bar">
-            <span class="mic-status-short" id="mic-listening-label">🎙️ Escuchando tu voz: Di "SÍ" o "NO"</span>
-            <span style="font-size:0.66rem; font-weight:700; color:#FFFFFF; background:var(--danger); padding:2px 7px; border-radius:8px;" id="seismic-status-badge">EN RIESGO</span>
+            <span class="mic-status-short" id="mic-listening-label">📡 Sensores reales y alertas en tu ubicación activos</span>
+            <span style="font-size:0.66rem; font-weight:700; color:#FFFFFF; background:#0F766E; padding:2px 7px; border-radius:8px;" id="seismic-status-badge">A SALVO</span>
           </div>
 
           <div class="voice-reply-grid">
-            <button class="btn-voice-yes" id="btn-test-yes" onclick="procesarRespuestaVozAutomatica('sí, necesito ayuda', 'VOZ: SÍ')">
-              🗣️ Decir "SÍ" (Enviar Ayuda)
+            <button class="btn-voice-yes" id="btn-test-yes" onclick="procesarRespuestaVozAutomatica('sí, necesito ayuda', 'BOTÓN MANUAL', false)">
+              ✋ Enviar Ayuda (SÍ Manual)
             </button>
-            <button class="btn-voice-no" id="btn-test-no" onclick="procesarRespuestaVozAutomatica('no, estoy bien', 'VOZ: NO')">
-              🗣️ Decir "NO" (No Enviar)
+            <button class="btn-voice-no" id="btn-test-no" onclick="procesarRespuestaVozAutomatica('no, estoy bien', 'BOTÓN MANUAL', false)">
+              ✋ Estoy Bien (NO Manual)
             </button>
           </div>
 
@@ -1089,25 +1097,26 @@
           <div id="verification-receipt" class="verification-receipt"></div>
         </div>
 
-        <!-- 2. MAPA TOMTOM + GOOGLE MAPS EN VIVO CON HOSPITALES Y COMISARIAS REALES RECLAMADOS DEL MAPA -->
+        <!-- 2. MAPA TOMTOM MAPS API EN VIVO CON RADAR DE LLUVIAS, SISMOS REALES Y FENOMENOS AMBIENTALES -->
         <div class="map-card">
           <div class="map-legend-strip">
-            <span class="legend-pill" onclick="centrarEnMiUbicacion()">📍 Tú (<span id="count-total-pois">46</span>)</span>
+            <span class="legend-pill" onclick="centrarEnMiUbicacion()">📍 Mi GPS (<span id="count-total-pois">46</span>)</span>
+            <span class="legend-pill" style="background:#ECFEFF; border-color:#67E8F9; color:#0E7490;" onclick="toggleRadarLluviaAndroid()" id="btn-radar-lluvia">🌧️ Radar Lluvia: ON</span>
+            <span class="legend-pill" style="background:#EFF6FF; border-color:#93C5FD; color:#1D4ED8;" onclick="alternarCapaMapaTomTomGoogle()" id="btn-map-provider">🗺️ Mapa: TomTom API</span>
             <span class="legend-pill" onclick="filtrarMarcadorAgencia('hospital')">🏥 Hospitales (<span id="count-hosp-pois">28</span>)</span>
             <span class="legend-pill" onclick="filtrarMarcadorAgencia('policia')">🚓 Comisarías (<span id="count-pol-pois">12</span>)</span>
             <span class="legend-pill" onclick="filtrarMarcadorAgencia('bomberos')">🚒 Bomberos (<span id="count-bom-pois">6</span>)</span>
-            <span class="legend-pill" style="background:#EFF6FF; border-color:#93C5FD; color:#1D4ED8;" onclick="alternarCapaMapaTomTomGoogle()" id="btn-map-provider">🗺️ TomTom / Google</span>
           </div>
 
           <div id="inline-map"></div>
 
-          <div class="route-bar">
+          <div class="route-bar" id="route-bar-box" style="display:none;">
             <div style="flex:1;">
-              <strong style="color:var(--text-main); display:block; font-size:0.76rem;" id="route-title-txt">🛣️ Ruta en el Mapa hacia Usuario en Riesgo</strong>
-              <span style="color:var(--text-secondary); font-size:0.69rem;" id="route-sub-txt">Calculando camino más corto por calles...</span>
+              <strong style="color:var(--text-main); display:block; font-size:0.76rem;" id="route-title-txt">🛣️ Ruta en el Mapa</strong>
+              <span style="color:var(--text-secondary); font-size:0.69rem;" id="route-sub-txt"></span>
             </div>
-            <button class="btn-dark" style="width:auto; padding:6px 10px; font-size:0.7rem; background:#0F172A;" onclick="simularVistaMapaDelContactoReceptor()">
-              🔄 Centrar Ruta
+            <button class="btn-dark" style="width:auto; padding:6px 10px; font-size:0.7rem; background:#0F172A;" onclick="limpiarRutaAndroid()">
+              ✕ Borrar Ruta
             </button>
           </div>
         </div>
@@ -1169,8 +1178,17 @@
           <div id="direct-call-status" style="display:none; background:#F0FDF4; border:1px solid #86EFAC; color:#166534; padding:7px 10px; border-radius:8px; font-size:0.73rem; font-weight:700;"></div>
         </div>
 
-        <div style="display:flex; gap:6px;">
-          <input type="text" id="android-hosp-search" placeholder="🔍 Filtrar establecimiento o distrito..." oninput="renderAgenciasAndroid()" style="width:100%; padding:9px 12px; border:1px solid var(--border-strong); border-radius:10px; font-size:0.8rem;" />
+        <div style="display:flex; flex-direction:column; gap:7px;">
+          <input type="text" id="android-hosp-search" placeholder="🔍 Buscar hospital, clínica, comisaría o ciudad en todo Perú (ej. Lima, Cusco, Rebagliati)..." oninput="alEscribirBuscadorPeru()" style="width:100%; padding:9px 12px; border:1px solid var(--border-strong); border-radius:10px; font-size:0.78rem;" />
+          <div style="display:flex; gap:5px; flex-wrap:wrap;" id="dir-cat-pills">
+            <button type="button" class="legend-pill" id="dir-cat-todos" style="background:#0F172A; color:#FFFFFF; border-color:#0F172A;" onclick="setFiltroDirectorioPeru('todos')">🇵🇪 Todos</button>
+            <button type="button" class="legend-pill" id="dir-cat-hospital" onclick="setFiltroDirectorioPeru('hospital')">🏥 Hospitales</button>
+            <button type="button" class="legend-pill" id="dir-cat-policia" onclick="setFiltroDirectorioPeru('policia')">🚓 Comisarías</button>
+            <button type="button" class="legend-pill" id="dir-cat-bomberos" onclick="setFiltroDirectorioPeru('bomberos')">🚒 Bomberos</button>
+          </div>
+          <div id="dir-proximity-status" style="font-size:0.7rem; color:#0F766E; font-weight:700; padding:2px 2px;">
+            📍 Ordenado del más cercano al más lejano según tu ubicación real (Todo Perú)
+          </div>
         </div>
         <div id="android-hospitales-list" style="display:flex; flex-direction:column; gap:8px;"></div>
       </div>
@@ -1248,8 +1266,8 @@
   const API_BASE_URL = (window.location.protocol === 'file:')
     ? 'http://10.0.2.2:8000'
     : '';
-  // API de TomTom Maps / Search / Routing (via backend .env TOMTOM_API_KEY o clave local opcional)
-  const TOMTOM_API_KEY = localStorage.getItem('tomtom_api_key_aqp') || '';
+  // API de TomTom Maps / Search / Routing (via backend .env TOMTOM_API_KEY o clave local)
+  const TOMTOM_API_KEY = localStorage.getItem('tomtom_api_key_aqp') || 'dbNipKdkOL0N0O3rYD9dFX5NTCVB9FrV';
 
   // ============================================================================
   // 1. CATALOGO COMPLETO Y REAL DE HOSPITALES, COMISARIAS PNP Y BOMBEROS DE AREQUIPA
@@ -1394,17 +1412,30 @@
   }
 
   let agenciasCalculadas = [];
+  let resultadosBusquedaPeru = null;
+  let filtroDirectorioCat = "todos";
+  let timerBuscadorPeru = null;
+  let ultimaZonaPoisCoords = null;
   let filtroCategoriaMapa = "todos";
-  let proveedorMapaActual = "google"; // "google" | "tomtom"
+  let proveedorMapaActual = "tomtom"; // "tomtom" | "google"
   let tileLayerActual = null;
   let mapAndroid = null;
   let markersLayer = null;
   let routeStreetLayer = null;
+  let fenomenosLayer = null;
+  let radarLluviaLayer = null;
+  let radarLluviaActivo = true;
+  let gpsCentradoInicial = false;
+  let ultimaConsultaFenomenoCoords = null;
+  let ultimaAlertaFenomenoClave = '';
   let watchGpsId = null;
   let reconocimientoVoz = null;
   let esperandoConfirmacionVoz = false;
   let senalSosConfirmada = false;
   let morseTimer = null;
+  let timerSegundoAudio = null;
+  let intervaloCuentaSegundoAudio = null;
+  const ESPERA_SEGUNDO_AUDIO_MS = 3 * 60 * 1000; // 3 minutos exactos entre Audio 1 y Audio 2
 
   // ============================================================================
   // 2. MODO INVITADO POR DEFECTO, REGISTRO VALIDADO CON GMAIL Y LOGIN VALIDADO
@@ -1429,17 +1460,15 @@
     setTimeout(() => {
       inicializarMapaGoogleMaps();
       iniciarGpsTiempoReal();
-      setTimeout(() => {
-        dispararDeteccionSismicaAutomaticaEnUbicacion(
-          5.6,
-          0.44,
-          `${perfilActual.distrito} (${perfilActual.latitud.toFixed(4)}, ${perfilActual.longitud.toFixed(4)})`
-        );
-      }, 650);
+      consultarFenomenosYSismosRealesEnUbicacion();
+      setInterval(consultarFenomenosYSismosRealesEnUbicacion, 30000);
     }, 150);
   }
 
   async function enviarLatidoDispositivoCOE(envioSenalActiva) {
+    // PRIVACIDAD ESTRICTA: La ubicacion GPS real solo se envia a la pagina oficial COE
+    // cuando el usuario emite explicitamente una senal de ayuda SOS (envioSenalActiva === true).
+    const compartirUbicacion = Boolean(envioSenalActiva);
     try {
       await fetch(`${API_BASE_URL}/api/v1/alertas/dispositivos/heartbeat`, {
         method: 'POST',
@@ -1448,15 +1477,16 @@
           device_id: perfilActual.usuarioId || "dev_app_movil",
           usuario_id: perfilActual.usuarioId || "dev_app_movil",
           nombre_usuario: perfilActual.nombreCompleto,
-          distrito: perfilActual.distrito,
-          latitud: perfilActual.latitud,
-          longitud: perfilActual.longitud,
+          distrito: compartirUbicacion ? perfilActual.distrito : "Privado (solo app)",
+          latitud: compartirUbicacion ? perfilActual.latitud : null,
+          longitud: compartirUbicacion ? perfilActual.longitud : null,
+          ubicacion_compartida: compartirUbicacion,
           nivel_bateria: 94,
           tipo_sangre: perfilActual.tipoSangre,
           contactos_emergencia: perfilActual.contactosEmergencia,
-          envio_senal: Boolean(envioSenalActiva),
-          magnitud_detectada: sismoActualDetectado.magnitud,
-          impacto_g: sismoActualDetectado.impactoG
+          envio_senal: compartirUbicacion,
+          magnitud_detectada: compartirUbicacion ? sismoActualDetectado.magnitud : 0,
+          impacto_g: compartirUbicacion ? sismoActualDetectado.impactoG : 0
         })
       });
     } catch (_) {}
@@ -1467,9 +1497,13 @@
    * registrados en el mapa (Backend API + Overpass OpenStreetMap API + TomTom Search API)
    */
   async function reclamarHospitalesYComisariasRealesDelMapa() {
-    // 1. Reclamar del servidor backend (/api/v1/alertas/centros-salud)
+    const lat = perfilActual.latitud;
+    const lng = perfilActual.longitud;
+    ultimaZonaPoisCoords = { lat, lng };
+
+    // 1. Reclamar del servidor backend (/api/v1/alertas/centros-salud) para TODO PERU ordenado por cercania
     try {
-      const resp = await fetch(`${API_BASE_URL}/api/v1/alertas/centros-salud?lat=${perfilActual.latitud}&lng=${perfilActual.longitud}`);
+      const resp = await fetch(`${API_BASE_URL}/api/v1/alertas/centros-salud?lat=${lat}&lng=${lng}`);
       if (resp.ok) {
         const data = await resp.json();
         if (Array.isArray(data.centros_salud)) {
@@ -1478,9 +1512,9 @@
       }
     } catch (_) {}
 
-    // 2. Reclamar directamente del mapa en vivo via Overpass OpenStreetMap API (por si corre offline del backend)
+    // 2. Reclamar directamente alrededor de la ubicacion real del usuario via Overpass OSM (en cualquier ciudad del Peru)
     try {
-      const query = `[out:json][timeout:4];(node["amenity"~"hospital|clinic|police|fire_station"](-16.48,-71.62,-16.30,-71.47);way["amenity"~"hospital|clinic|police|fire_station"](-16.48,-71.62,-16.30,-71.47););out center 80;`;
+      const query = `[out:json][timeout:4];(node["amenity"~"hospital|clinic|police|fire_station"](around:10000,${lat},${lng});way["amenity"~"hospital|clinic|police|fire_station"](around:10000,${lat},${lng}););out center 80;`;
       const respOsm = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`);
       if (respOsm.ok) {
         const osmData = await respOsm.json();
@@ -1488,9 +1522,9 @@
         (osmData.elements || []).forEach(el => {
           const tags = el.tags || {};
           const nombre = tags.name || tags['name:es'];
-          const lat = el.lat || (el.center && el.center.lat);
-          const lng = el.lon || (el.center && el.center.lon);
-          if (!nombre || !lat || !lng) return;
+          const elat = el.lat || (el.center && el.center.lat);
+          const elng = el.lon || (el.center && el.center.lon);
+          if (!nombre || !elat || !elng) return;
           const am = tags.amenity || 'hospital';
           const cat = am === 'police' ? 'policia' : (am === 'fire_station' ? 'bomberos' : 'hospital');
           const ico = cat === 'policia' ? '🚓' : (cat === 'bomberos' ? '🚒' : '🏥');
@@ -1499,10 +1533,12 @@
             icono: ico,
             nombre: nombre,
             subtipo: cat === 'policia' ? 'Comisaría PNP (Mapa Real)' : (cat === 'bomberos' ? 'Bomberos (Mapa Real)' : 'Hospital / Clínica (Mapa Real)'),
-            distrito: tags['addr:district'] || 'Arequipa',
-            telefono: tags.phone || (cat === 'policia' ? '105' : (cat === 'bomberos' ? '116' : '106')),
-            lat: Number(lat),
-            lng: Number(lng)
+            region: tags['addr:state'] || perfilActual.region || 'Perú',
+            distrito: tags['addr:district'] || tags['addr:city'] || perfilActual.distrito || 'Perú',
+            direccion: tags['addr:street'] || 'Registrado en Mapa Oficial',
+            telefono: tags.phone || tags['contact:phone'] || (cat === 'policia' ? '105 (PNP)' : (cat === 'bomberos' ? '116 (Bomberos)' : '106 (SAMU)')),
+            lat: Number(elat),
+            lng: Number(elng)
           });
         });
         if (extras.length > 0) fusionarAgenciasReclamadas(extras);
@@ -1516,17 +1552,27 @@
       const cat = item.categoria || (item.tipo === 'comisaria' ? 'policia' : (item.tipo === 'bomberos' ? 'bomberos' : 'hospital'));
       if (cat === 'zona_segura') return;
       const ico = cat === 'policia' ? '🚓' : (cat === 'bomberos' ? '🚒' : '🏥');
-      const yaExiste = AGENCIAS_AUXILIO_AREQUIPA.some(ex =>
-        calcDistMetros(ex.lat, ex.lng, item.lat, item.lng) < 130
+      const existente = AGENCIAS_AUXILIO_AREQUIPA.find(ex =>
+        calcDistMetros(ex.lat, ex.lng, item.lat, item.lng) < 120
       );
-      if (!yaExiste) {
+      if (existente) {
+        if (item.telefono && !String(item.telefono).includes('106') && !String(item.telefono).includes('105')) {
+          if (!existente.telefono || String(existente.telefono).includes('106') || String(existente.telefono).includes('105')) {
+            existente.telefono = item.telefono;
+          }
+        }
+        if (item.region && !existente.region) existente.region = item.region;
+        if (item.direccion && !existente.direccion) existente.direccion = item.direccion;
+      } else {
         AGENCIAS_AUXILIO_AREQUIPA.push({
           categoria: cat,
           icono: ico,
           nombre: item.nombre,
           subtipo: item.subtipo || 'Establecimiento Oficial',
-          distrito: item.distrito || 'Arequipa',
-          telefono: item.telefono || '105 / 106',
+          region: item.region || 'Perú',
+          distrito: item.distrito || 'Perú',
+          direccion: item.direccion || '',
+          telefono: item.telefono || (cat === 'policia' ? '105 (PNP)' : (cat === 'bomberos' ? '116 (Bomberos)' : '106 (SAMU)')),
           lat: Number(item.lat),
           lng: Number(item.lng)
         });
@@ -1550,9 +1596,10 @@
     const pGps = document.getElementById('perfil-card-gps');
     const btnLogout = document.getElementById('btn-cerrar-sesion-perfil');
 
+    const regionTxt = perfilActual.region || 'Perú';
     if (perfilActual.esInvitado) {
       headerName.textContent = `Invitado`;
-      headerSub.textContent = `${perfilActual.distrito}, Arequipa`;
+      headerSub.textContent = `${perfilActual.distrito}, ${regionTxt}`;
       btnHeaderAuth.textContent = `Iniciar sesión`;
       btnHeaderAuth.onclick = () => abrirPantallaAuth('login');
 
@@ -1563,12 +1610,12 @@
       pBadge.style.color = `#334155`;
       pTel.textContent = `No registrado`;
       pContactos.textContent = `Central Emergencia (${perfilActual.contactosEmergencia})`;
-      pDistrito.textContent = `${perfilActual.distrito} • ${perfilActual.tipoSangre}`;
+      pDistrito.textContent = `${perfilActual.distrito} (${regionTxt}) • ${perfilActual.tipoSangre}`;
       pGps.textContent = `${perfilActual.latitud.toFixed(4)}, ${perfilActual.longitud.toFixed(4)}`;
       btnLogout.style.display = 'none';
     } else {
       headerName.textContent = `${perfilActual.nombreCompleto}`;
-      headerSub.textContent = `${perfilActual.distrito}, Arequipa · Sangre ${perfilActual.tipoSangre} · SOS: ${perfilActual.contactosEmergencia}`;
+      headerSub.textContent = `${perfilActual.distrito}, ${regionTxt} · Sangre ${perfilActual.tipoSangre} · SOS: ${perfilActual.contactosEmergencia}`;
       btnHeaderAuth.textContent = `Mi Perfil`;
       btnHeaderAuth.onclick = () => cambiarPestanaAndroid(2);
 
@@ -1579,16 +1626,38 @@
       pBadge.style.color = `#166534`;
       pTel.textContent = perfilActual.telefono || `Registrado`;
       pContactos.textContent = perfilActual.contactosEmergencia;
-      pDistrito.textContent = `${perfilActual.distrito} • Sangre ${perfilActual.tipoSangre}`;
+      pDistrito.textContent = `${perfilActual.distrito} (${regionTxt}) • Sangre ${perfilActual.tipoSangre}`;
       pGps.textContent = `${perfilActual.latitud.toFixed(4)}, ${perfilActual.longitud.toFixed(4)}`;
       btnLogout.style.display = 'block';
     }
     actualizarBotonesLlamadaDistrito();
   }
 
+  function _limpiarNumeroParaLlamar(telStr, fallbackNum) {
+    const dig = String(telStr || '').split('/')[0].replace(/[^\d+]/g, '');
+    return dig.length >= 3 ? dig : fallbackNum;
+  }
+
   function obtenerNumerosDistritoActual() {
-    const dist = perfilActual.distrito || "Cayma";
-    return NUMEROS_EMERGENCIA_POR_DISTRITO[dist] || NUMEROS_EMERGENCIA_POR_DISTRITO["Cayma"];
+    const dist = perfilActual.distrito || "Perú";
+    if (NUMEROS_EMERGENCIA_POR_DISTRITO[dist]) {
+      return NUMEROS_EMERGENCIA_POR_DISTRITO[dist];
+    }
+    // Dinamico para TODO PERU: toma el hospital, comisaria y bomberos mas cercanos a tu GPS real (con respaldo 106/105/116)
+    const hospCerca = agenciasCalculadas.find(a => a.categoria === 'hospital');
+    const polCerca = agenciasCalculadas.find(a => a.categoria === 'policia');
+    const bomCerca = agenciasCalculadas.find(a => a.categoria === 'bomberos');
+    return {
+      hospital: hospCerca
+        ? { nombre: hospCerca.nombre, mostrar: hospCerca.telefono || '106 (SAMU)', marcar: _limpiarNumeroParaLlamar(hospCerca.telefono, '106') }
+        : { nombre: 'SAMU Emergencias Perú', mostrar: '106 (SAMU)', marcar: '106' },
+      serenazgo: polCerca
+        ? { nombre: polCerca.nombre, mostrar: polCerca.telefono || '105 (PNP)', marcar: _limpiarNumeroParaLlamar(polCerca.telefono, '105') }
+        : { nombre: 'Policía Nacional del Perú', mostrar: '105 (PNP)', marcar: '105' },
+      bomberos: bomCerca
+        ? { nombre: bomCerca.nombre, mostrar: bomCerca.telefono || '116 (Bomberos)', marcar: _limpiarNumeroParaLlamar(bomCerca.telefono, '116') }
+        : { nombre: 'Bomberos del Perú', mostrar: '116 (Bomberos)', marcar: '116' }
+    };
   }
 
   function actualizarBotonesLlamadaDistrito() {
@@ -1760,7 +1829,7 @@
         mapAndroid.setView([perfilActual.latitud, perfilActual.longitud], 15);
       }
       dibujarMarcadoresPersonalizados();
-      dispararDeteccionSismicaAutomaticaEnUbicacion(5.6, 0.44, `${perfilActual.distrito}`);
+      consultarFenomenosYSismosRealesEnUbicacion();
     }, 200);
   }
 
@@ -1921,45 +1990,151 @@
     if (onFinCallback) setTimeout(onFinCallback, 1200);
   }
 
-  function dispararDeteccionSismicaAutomaticaEnUbicacion(magnitud, impactoG, ubicacionTexto) {
-    sismoActualDetectado = { magnitud, impactoG, zona: ubicacionTexto };
-    esperandoConfirmacionVoz = true;
+  function cancelarTemporizadorSegundoAudio() {
+    if (timerSegundoAudio) {
+      clearTimeout(timerSegundoAudio);
+      timerSegundoAudio = null;
+    }
+    if (intervaloCuentaSegundoAudio) {
+      clearInterval(intervaloCuentaSegundoAudio);
+      intervaloCuentaSegundoAudio = null;
+    }
+  }
+
+  /**
+   * Protocolo de 2 AUDIOS SEPARADOS (SOLO para casos graves Nivel 3 ALTO y Nivel 4 CRITICO):
+   * - Audio 1 (inmediato): Solo informa zona de riesgo y magnitud/impacto. NO pide respuesta ni abre microfono.
+   * - Audio 2 (despues de 3 minutos exactos si el usuario no respondio manualmente):
+   *   Solo pregunta "¿Estás en peligro? ¿Envío una señal?" y abre el microfono para respuesta por audio SÍ/NO.
+   */
+  function dispararAlertaGraveDosAudios({ nivelGravedad = 4, magnitud = 0, impactoG = 0, ubicacionTexto = '', tituloEvento = '', esSismo = true }) {
+    // Regla estricta: SOLO emitir audio en Nivel 3 (ALTO) o Nivel 4 (CRITICO)
+    if (Number(nivelGravedad) < 3) return;
+
+    cancelarTemporizadorSegundoAudio();
+    esperandoConfirmacionVoz = false;
+    if (reconocimientoVoz) {
+      try { reconocimientoVoz.abort(); } catch (_) {}
+    }
+
+    if (esSismo) {
+      sismoActualDetectado = { magnitud: Number(magnitud || 0), impactoG: Number(impactoG || 0), zona: ubicacionTexto || perfilActual.distrito };
+    }
+
+    const colorNivel = nivelGravedad >= 4 ? '#DC2626' : '#EA580C';
+    const bgNivel = nivelGravedad >= 4 ? '#FEF2F2' : '#FFF7ED';
+    const borderNivel = nivelGravedad >= 4 ? '#EF4444' : '#FB923C';
+    const textNivel = nivelGravedad >= 4 ? '#991B1B' : '#9A3412';
+    const etiquetaNivel = nivelGravedad >= 4 ? 'CRÍTICO' : 'ALTO';
 
     const card = document.getElementById('seismic-voice-card');
-    card.classList.remove('safe-confirmed');
-    card.classList.add('danger-active');
+    if (card) {
+      card.classList.remove('safe-confirmed');
+      card.classList.add('danger-active');
+      card.style.borderColor = borderNivel;
+    }
+    const magCircle = document.getElementById('mag-circle-box');
+    if (magCircle) magCircle.style.background = colorNivel;
 
-    document.getElementById('mag-value-txt').textContent = magnitud.toFixed(1);
-    document.getElementById('impact-title-txt').textContent = `Sismo detectado`;
-    document.getElementById('impact-detail-txt').textContent =
-      `Impacto fuerte · ${impactoG} G`;
-    const placeEl = document.getElementById('impact-place-txt');
-    if (placeEl) placeEl.textContent = `Hace instantes · ${perfilActual.distrito}`;
+    if (esSismo) {
+      document.getElementById('mag-value-txt').textContent = Number(magnitud || 0).toFixed(1);
+      const unitEl = document.getElementById('mag-unit-txt');
+      if (unitEl) unitEl.textContent = 'RICHTER';
+      document.getElementById('impact-title-txt').textContent = `Sismo fuerte detectado (${etiquetaNivel})`;
+      document.getElementById('impact-detail-txt').textContent =
+        impactoG > 0 ? `Impacto fuerte · ${impactoG} G` : `Magnitud ${Number(magnitud || 0).toFixed(1)} Richter`;
+      const placeEl = document.getElementById('impact-place-txt');
+      if (placeEl) placeEl.textContent = `Hace instantes · ${perfilActual.distrito}`;
+    }
 
-    document.getElementById('seismic-status-badge').textContent = 'EN RIESGO';
-    document.getElementById('seismic-status-badge').style.background = '#DC2626';
+    const badge = document.getElementById('seismic-status-badge');
+    if (badge) {
+      badge.textContent = `NIVEL ${nivelGravedad} · ${etiquetaNivel}`;
+      badge.style.background = colorNivel;
+    }
 
     const receipt = document.getElementById('verification-receipt');
-    receipt.className = 'verification-receipt';
-    receipt.style.display = '';
-    receipt.innerHTML = '';
+    if (receipt) {
+      receipt.className = 'verification-receipt';
+      receipt.style.display = '';
+      receipt.innerHTML = '';
+    }
 
-    const mensajeCorto =
-      `Alerta sísmica en ${perfilActual.distrito}. Magnitud de impacto: ${magnitud.toFixed(1)} Richter, ${impactoG} G. ` +
-      `Te encuentras en zona de riesgo. ¿Necesitas ayuda? Di SÍ para enviar tu ubicación o NO para cancelar.`;
+    // AUDIO 1 (Parte 1): Solo zona de riesgo y magnitud/impacto. Sin pregunta y sin microfono.
+    const mensajeAudio1 = esSismo
+      ? `Te encuentras en zona de riesgo. Magnitud ${Number(magnitud || 0).toFixed(1)} Richter.`
+      : `Te encuentras en zona de riesgo. ${tituloEvento || 'Fenómeno de nivel grave detectado'}.`;
 
     document.getElementById('voice-assistant-speech').innerHTML =
-      `🔊 <b>Mensaje de voz:</b> "${mensajeCorto}"`;
+      `🔊 <b>Audio 1 (Aviso sin respuesta):</b> "${mensajeAudio1}"<br>` +
+      `<span style="color:#64748B;">⏳ El Audio 2 de confirmación por voz se reproducirá en 3 minutos si no respondes manualmente.</span>`;
 
-    document.getElementById('mic-listening-label').textContent =
-      `🎙️ Escuchando tu voz: Di "SÍ" o "NO"...`;
+    const micBar = document.getElementById('mic-status-bar');
+    const micLbl = document.getElementById('mic-listening-label');
+    if (micBar) { micBar.style.borderColor = borderNivel; micBar.style.background = bgNivel; }
+    if (micLbl) {
+      micLbl.style.color = textNivel;
+      micLbl.textContent = `🔊 Audio 1 emitido · Audio 2 en 03:00 (o responde manualmente)`;
+    }
 
     emitirTonoAlertaSismica();
-    // CORRECCION ERROR #5: Primero habla la alerta sismica completa y, al terminar de hablar, abre el microfono nativo/web para no escucharse a si mismo
-    hablarEnEspanol(mensajeCorto, () => {
+    hablarEnEspanol(mensajeAudio1, () => {
+      // Programar AUDIO 2 exactamente 3 minutos despues del primer audio
+      const inicioCuenta = Date.now();
+      intervaloCuentaSegundoAudio = setInterval(() => {
+        const restanteMs = Math.max(0, ESPERA_SEGUNDO_AUDIO_MS - (Date.now() - inicioCuenta));
+        const segTot = Math.ceil(restanteMs / 1000);
+        const mm = String(Math.floor(segTot / 60)).padStart(2, '0');
+        const ss = String(segTot % 60).padStart(2, '0');
+        const lbl = document.getElementById('mic-listening-label');
+        if (lbl && !esperandoConfirmacionVoz) {
+          lbl.textContent = `⏳ Audio 2 de confirmación en ${mm}:${ss} (o responde manualmente)`;
+        }
+        if (restanteMs <= 0) {
+          clearInterval(intervaloCuentaSegundoAudio);
+          intervaloCuentaSegundoAudio = null;
+        }
+      }, 1000);
+
+      timerSegundoAudio = setTimeout(() => {
+        cancelarTemporizadorSegundoAudio();
+        reproducirSegundoAudioPreguntaPeligro();
+      }, ESPERA_SEGUNDO_AUDIO_MS);
+    });
+  }
+
+  /**
+   * AUDIO 2 (Parte 2 — 3 minutos despues del Audio 1, SOLO para Nivel 3 y 4):
+   * Solo pregunta "¿Estás en peligro? ¿Envío una señal?" y abre el microfono.
+   * Si el usuario responde "SÍ" por AUDIO, envia el mensaje automaticamente a WhatsApp.
+   */
+  function reproducirSegundoAudioPreguntaPeligro() {
+    esperandoConfirmacionVoz = true;
+    const mensajeAudio2 = '¿Estás en peligro? ¿Envío una señal?';
+
+    document.getElementById('voice-assistant-speech').innerHTML =
+      `🔊 <b>Audio 2 (Confirmación por voz):</b> "${mensajeAudio2}"`;
+
+    const micLbl = document.getElementById('mic-listening-label');
+    if (micLbl) {
+      micLbl.textContent = `🎙️ Audio 2: "¿Estás en peligro? ¿Envío una señal?" — Di "SÍ" o "NO"`;
+    }
+
+    hablarEnEspanol(mensajeAudio2, () => {
       if (esperandoConfirmacionVoz) {
         iniciarEscuchaVozContinua();
       }
+    });
+  }
+
+  function dispararDeteccionSismicaAutomaticaEnUbicacion(magnitud, impactoG, ubicacionTexto, nivelGravedad = 4) {
+    const nivel = Number(magnitud || 0) >= 6.0 ? 4 : (Number(magnitud || 0) >= 5.0 ? Math.max(3, nivelGravedad) : nivelGravedad);
+    dispararAlertaGraveDosAudios({
+      nivelGravedad: nivel,
+      magnitud: Number(magnitud || 0),
+      impactoG: Number(impactoG || 0),
+      ubicacionTexto: ubicacionTexto || perfilActual.distrito,
+      esSismo: true
     });
   }
 
@@ -1970,9 +2145,10 @@
       const acc = ev.accelerationIncludingGravity;
       if (!acc) return;
       const total = Math.sqrt((acc.x || 0) ** 2 + (acc.y || 0) ** 2 + (acc.z || 0) ** 2);
+      if (total < 1.0) return; // Ignorar lecturas nulas (0,0,0) de navegadores de escritorio sin acelerometro
       const delta = Math.abs(total - 9.81);
       const ahora = Date.now();
-      if (delta > 6.5 && (ahora - ultimoSismoWebMs) > 20000) {
+      if (delta > 7.5 && (ahora - ultimoSismoWebMs) > 20000) {
         ultimoSismoWebMs = ahora;
         const gImpacto = Number((delta / 9.81).toFixed(2));
         const magEst = Number(Math.min(7.4, 4.8 + gImpacto).toFixed(1));
@@ -2033,7 +2209,7 @@
             `🎙️ Escuchado: "${txt}" ${decision !== 'DESCONOCIDO' ? '→ [' + decision + ']' : '(Di SÍ o NO)'}`;
 
           if (decision === 'SI' || decision === 'NO') {
-            procesarRespuestaVozAutomatica(txt, 'MICRÓFONO EN VIVO');
+            procesarRespuestaVozAutomatica(txt, 'MICRÓFONO EN VIVO', true);
             return;
           }
         }
@@ -2047,7 +2223,8 @@
     } catch (_) {}
   }
 
-  async function procesarRespuestaVozAutomatica(textoHablado, origenCaptura) {
+  async function procesarRespuestaVozAutomatica(textoHablado, origenCaptura, esPorAudioParam) {
+    const esPorAudio = (esPorAudioParam !== undefined) ? Boolean(esPorAudioParam) : (origenCaptura !== 'BOTÓN MANUAL');
     const decision = clasificarDecisionVozSiNo(textoHablado);
 
     // Si el reconocimiento nativo envio ruido que no es ni SI ni NO, pedir que repita SI o NO sin enviar por error
@@ -2057,6 +2234,8 @@
       return;
     }
 
+    // Cancelar Audio 2 pendiente y microfono porque ya se recibio respuesta (por audio o manual)
+    cancelarTemporizadorSegundoAudio();
     esperandoConfirmacionVoz = false;
     if (reconocimientoVoz) {
       try { reconocimientoVoz.abort(); } catch (_) {}
@@ -2066,74 +2245,97 @@
     const receipt = document.getElementById('verification-receipt');
 
     // =========================================================================
-    // CASO 1: EL USUARIO DIJO "NO" -> NO SE ENVIA NADA (0 MENSAJES) Y SE LIMPIA EL ESTADO DE RIESGO EN EL MAPA
+    // CASO 1: EL USUARIO RESPONDIO "NO" (por audio o boton manual) -> 0 MENSAJES
     // =========================================================================
     if (decision === 'NO') {
       senalSosConfirmada = false;
       card.classList.remove('danger-active');
       card.classList.add('safe-confirmed');
-      document.getElementById('seismic-status-badge').textContent = 'DECISIÓN VOZ: NO (0 ENVIADOS)';
+      card.style.borderColor = '#99F6E4';
+      document.getElementById('seismic-status-badge').textContent = esPorAudio ? 'AUDIO: NO (0 ENVIADOS)' : 'MANUAL: NO (0 ENVIADOS)';
       document.getElementById('seismic-status-badge').style.background = '#0F766E';
-      document.getElementById('mic-listening-label').textContent = `🗣️ Decisión por voz: "NO" ("${textoHablado}")`;
+      const micBar = document.getElementById('mic-status-bar');
+      const micLbl = document.getElementById('mic-listening-label');
+      if (micBar) { micBar.style.borderColor = '#99F6E4'; micBar.style.background = '#F0FDFA'; }
+      if (micLbl) {
+        micLbl.style.color = '#115E59';
+        micLbl.textContent = esPorAudio
+          ? `🗣️ Respuesta por audio: "NO" ("${textoHablado}")`
+          : `✋ Respuesta manual: "NO" (Estoy bien)`;
+      }
 
-      const vozNo = `Entendido, dijiste que NO. Se canceló la alerta y no se envió ningún mensaje a tus contactos.`;
-      document.getElementById('voice-assistant-speech').innerHTML = `🔊 <b>Voz Automática:</b> "${vozNo}"`;
-      hablarEnEspanol(vozNo);
+      if (esPorAudio) {
+        const vozNo = `Entendido. Se canceló la alerta y no se envió ningún mensaje.`;
+        document.getElementById('voice-assistant-speech').innerHTML = `🔊 <b>Voz Automática:</b> "${vozNo}"`;
+        hablarEnEspanol(vozNo);
+      } else {
+        document.getElementById('voice-assistant-speech').innerHTML = `✋ <b>Confirmación manual:</b> Cancelaste la alerta. No se envió ningún mensaje.`;
+      }
       enviarLatidoDispositivoCOE(false);
 
-      // Limpiar ruta de rescate y actualizar marcador del mapa a "Fuera de Peligro"
       if (routeStreetLayer) routeStreetLayer.clearLayers();
       dibujarMarcadoresPersonalizados();
-      const titleEl = document.getElementById('route-title-txt');
-      const subEl = document.getElementById('route-sub-txt');
-      if (titleEl) titleEl.textContent = `✓ Ubicación en Tiempo Real (Sin Alerta Activa)`;
-      if (subEl) subEl.textContent = `Dijiste "NO" • No se envió señal ni ruta de emergencia.`;
 
       receipt.className = 'verification-receipt cancelled';
       receipt.style.display = 'block';
       receipt.innerHTML =
-        `<b>✓ DECISIÓN DE VOZ DETECTADA: "NO" (ESTÁS FUERA DE PELIGRO)</b><br>` +
-        `• <b>Acción automática:</b> Alerta cancelada inmediatamente.<br>` +
-        `• <b>Mensajes enviados a contactos:</b> <b>0</b> (No se envió nada).`;
+        `<b>✓ ${esPorAudio ? 'DECISIÓN POR AUDIO' : 'CONFIRMACIÓN MANUAL'}: "NO" (ESTÁS BIEN)</b><br>` +
+        `• <b>Acción:</b> Alerta y temporizador cancelados.<br>` +
+        `• <b>Mensajes enviados:</b> <b>0</b> (No se envió nada).`;
       return;
     }
 
     // =========================================================================
-    // CASO 2: EL USUARIO DIJO "SÍ" -> ENVIO DIRECTO Y AUTOMATICO A LOS NUMEROS DE EMERGENCIA
-    //         (Sin necesidad de presionar ningun boton extra, y sin poner ruta en el mensaje de WhatsApp)
+    // CASO 2: EL USUARIO RESPONDIO "SÍ"
+    //   - Si fue por AUDIO (despues del Audio 2): envia AUTOMATICAMENTE a WhatsApp + COE
+    //   - Si fue MANUAL (boton): envia al COE y deja el boton MANUAL para WhatsApp (no abre WhatsApp automaticamente)
     // =========================================================================
     senalSosConfirmada = true;
     card.classList.remove('safe-confirmed');
     card.classList.add('danger-active');
-    document.getElementById('seismic-status-badge').textContent = 'DECISIÓN VOZ: SÍ • ENVIADO DIRECTO';
+    card.style.borderColor = '#EF4444';
+    document.getElementById('seismic-status-badge').textContent = esPorAudio
+      ? 'AUDIO: SÍ • WHATSAPP AUTOMÁTICO'
+      : 'MANUAL: SÍ • SEÑAL ACTIVA';
     document.getElementById('seismic-status-badge').style.background = '#DC2626';
-    document.getElementById('mic-listening-label').textContent = `🗣️ Decisión por voz: "SÍ" ("${textoHablado}")`;
+    const micBarSi = document.getElementById('mic-status-bar');
+    const micLblSi = document.getElementById('mic-listening-label');
+    if (micBarSi) { micBarSi.style.borderColor = '#EF4444'; micBarSi.style.background = '#FEF2F2'; }
+    if (micLblSi) {
+      micLblSi.style.color = '#991B1B';
+      micLblSi.textContent = esPorAudio
+        ? `🗣️ Respuesta por audio: "SÍ" — Enviando automáticamente a WhatsApp`
+        : `✋ Respuesta manual: "SÍ" — Usa el botón para enviar por WhatsApp`;
+    }
 
     const contactos = (perfilActual.contactosEmergencia || "51959111222")
       .split(',')
       .map(c => c.replace(/\D/g, ''))
       .filter(c => c.length >= 6);
 
-    // Mensaje de emergencia directo por WhatsApp/SMS (SIN incluir enlaces ni botones de ruta en el texto de WhatsApp; la ruta se ve en el mapa de la app)
     const mensajeEmergenciaDirecto =
-      `🚨 *ALERTA SÍSMICA AUTOMÁTICA: NECESITO AYUDA* 🚨\n` +
+      `🚨 *ALERTA DE EMERGENCIA: NECESITO AYUDA* 🚨\n` +
       `• *Ciudadano:* ${perfilActual.nombreCompleto} (${perfilActual.esInvitado ? 'Invitado' : 'Sangre ' + perfilActual.tipoSangre})\n` +
-      `• *Sismo detectado:* Magnitud ${sismoActualDetectado.magnitud} Richter (Impacto ${sismoActualDetectado.impactoG} G)\n` +
+      `• *Impacto / Evento:* Magnitud ${sismoActualDetectado.magnitud} Richter (${sismoActualDetectado.impactoG} G)\n` +
       `• *Zona:* ${perfilActual.distrito}, Arequipa\n` +
-      `• *Confirmación por voz:* "SÍ" ("${textoHablado}")`;
+      `• *Ubicación GPS:* https://maps.google.com/?q=${perfilActual.latitud.toFixed(5)},${perfilActual.longitud.toFixed(5)}\n` +
+      `• *Modo de confirmación:* ${esPorAudio ? 'Audio automático ("SÍ")' : 'Botón manual ("SÍ")'}`;
 
-    const vozSi =
-      `Dijiste que SÍ. Enviando directamente el mensaje de emergencia a tus contactos seleccionados y trazando tu ruta de rescate en el mapa.`;
-    document.getElementById('voice-assistant-speech').innerHTML = `🔊 <b>Voz Automática:</b> "${vozSi}"`;
-    hablarEnEspanol(vozSi);
+    if (esPorAudio) {
+      const vozSi = `Recibido. Enviando tu señal de auxilio automáticamente a WhatsApp y al centro de emergencias.`;
+      document.getElementById('voice-assistant-speech').innerHTML = `🔊 <b>Voz Automática:</b> "${vozSi}"`;
+      hablarEnEspanol(vozSi);
+    } else {
+      document.getElementById('voice-assistant-speech').innerHTML = `✋ <b>Envío manual activado:</b> Presiona el botón de WhatsApp abajo para enviar tu mensaje manualmente.`;
+    }
     enviarLatidoDispositivoCOE(true);
 
-    // 1. Envio directo e instantaneo por SMS nativo a todos los contactos preseleccionados (0 clics)
-    if (window.AndroidNative && window.AndroidNative.sendAutoSmsToContacts) {
+    // 1. Envio automatico de SMS nativo SOLO cuando la respuesta es por AUDIO
+    if (esPorAudio && window.AndroidNative && window.AndroidNative.sendAutoSmsToContacts) {
       window.AndroidNative.sendAutoSmsToContacts(contactos.join(','), mensajeEmergenciaDirecto);
     }
 
-    // 2. Envio directo e instantaneo al servidor COE y despacho automatico de WhatsApp en backend (0 clics)
+    // 2. Registrar la alerta SOS con ubicacion real en el servidor COE
     let idGenerado = "sos_" + Date.now().toString().slice(-5);
     try {
       const resp = await fetch(`${API_BASE_URL}/api/v1/alertas/sos`, {
@@ -2147,50 +2349,56 @@
           latitud: perfilActual.latitud,
           longitud: perfilActual.longitud,
           tipo: "sismo",
-          descripcion: `Confirmado por voz ("SÍ" / "${textoHablado}") — Sismo M${sismoActualDetectado.magnitud} (${sismoActualDetectado.impactoG} G)`,
+          descripcion: `${esPorAudio ? 'Confirmado por audio ("SÍ")' : 'Confirmado manualmente por botón ("SÍ")'} — M${sismoActualDetectado.magnitud} (${sismoActualDetectado.impactoG} G)`,
           nivel_bateria: 94,
           tipo_sangre: perfilActual.tipoSangre,
           contactos_emergencia: contactos.join(', '),
-          audio_transcripcion: textoHablado,
-          envio_directo_automatico: true
+          audio_transcripcion: esPorAudio ? textoHablado : '',
+          envio_directo_automatico: esPorAudio
         })
       });
       if (resp.ok) {
         const d = await resp.json();
         idGenerado = (d.alerta_id || idGenerado).slice(0, 8);
-        // Notificar automaticamente al webhook/despachador de WhatsApp del servidor sin necesidad de tocar ningun boton
-        if (d.alerta_id) {
+        // Despacho automatico de WhatsApp en backend SOLO cuando fue por AUDIO
+        if (esPorAudio && d.alerta_id) {
           fetch(`${API_BASE_URL}/api/v1/alertas/${d.alerta_id}/whatsapp/notificar`, { method: 'POST' }).catch(() => {});
         }
       }
     } catch (_) {}
 
-    // 3. Trazar y mostrar la ubicacion con la ruta del usuario en riesgo DIRECTAMENTE EN EL MAPA de la app
-    simularVistaMapaDelContactoReceptor();
+    dibujarMarcadoresPersonalizados();
 
     const primerContacto = contactos[0] || "51959111222";
     const numWa = primerContacto.length === 9 ? `51${primerContacto}` : primerContacto;
     const linkWaDirecto = `https://wa.me/${numWa}?text=${encodeURIComponent(mensajeEmergenciaDirecto)}`;
 
-    // 4. Disparar el envio a WhatsApp AUTOMATICAMENTE al decir "SÍ" (sin necesidad de presionar el boton)
-    if (window.AndroidNative && window.AndroidNative.openExternalUrl) {
-      window.AndroidNative.openExternalUrl(linkWaDirecto);
-    } else {
-      try {
-        window.open(linkWaDirecto, '_blank', 'noopener');
-      } catch (_) {}
+    // 3. Abrir / enviar por WhatsApp AUTOMATICAMENTE solo si la confirmacion fue por AUDIO;
+    //    si fue por boton manual, el usuario lo envia manualmente presionando el boton de WhatsApp.
+    if (esPorAudio) {
+      if (window.AndroidNative && window.AndroidNative.openExternalUrl) {
+        window.AndroidNative.openExternalUrl(linkWaDirecto);
+      } else {
+        try {
+          window.open(linkWaDirecto, '_blank', 'noopener');
+        } catch (_) {}
+      }
     }
 
-    // 5. Mostrar comprobante con el boton de WhatsApp disponible tambien en pantalla
     receipt.className = 'verification-receipt sent';
     receipt.style.display = 'block';
-    receipt.innerHTML =
-      `<b>✅ DECISIÓN DE VOZ: "SÍ" • MENSAJE ENVIADO AUTOMÁTICAMENTE A WHATSAPP</b><br>` +
-      `• <b>Enviado directo a:</b> <b>${contactos.join(', ')}</b> (Código #${idGenerado})<br>` +
-      `• <b>Ruta hacia el usuario en riesgo:</b> Mostrada directamente en el mapa inferior.<br>` +
-      `<div style="margin-top:6px;">` +
-      `<a href="${linkWaDirecto}" target="_blank" id="btn-whatsapp-direct" style="display:inline-block; background:#16A34A; color:#FFFFFF; text-decoration:none; padding:7px 12px; border-radius:8px; font-weight:800; font-size:0.74rem;">📲 WhatsApp Enviado Automáticamente a ${numWa} ↗</a>` +
-      `</div>`;
+    receipt.innerHTML = esPorAudio
+      ? `<b>✅ RESPUESTA POR AUDIO: "SÍ" • MENSAJE ENVIADO AUTOMÁTICAMENTE A WHATSAPP</b><br>` +
+        `• <b>Enviado automáticamente a:</b> <b>${contactos.join(', ')}</b> (Código #${idGenerado})<br>` +
+        `<div style="margin-top:6px;">` +
+        `<a href="${linkWaDirecto}" target="_blank" id="btn-whatsapp-direct" style="display:inline-block; background:#16A34A; color:#FFFFFF; text-decoration:none; padding:7px 12px; border-radius:8px; font-weight:800; font-size:0.74rem;">📲 WhatsApp Enviado Automáticamente a ${numWa} ↗</a>` +
+        `</div>`
+      : `<b>✋ RESPUESTA MANUAL: "SÍ" • LISTO PARA ENVÍO MANUAL A WHATSAPP</b><br>` +
+        `• <b>Señal SOS registrada en COE:</b> Código #${idGenerado}<br>` +
+        `• <b>WhatsApp:</b> Al ser manual, presiona el botón para enviar el mensaje a <b>${contactos.join(', ')}</b>:<br>` +
+        `<div style="margin-top:6px;">` +
+        `<a href="${linkWaDirecto}" target="_blank" id="btn-whatsapp-direct" style="display:inline-block; background:#16A34A; color:#FFFFFF; text-decoration:none; padding:7px 12px; border-radius:8px; font-weight:800; font-size:0.74rem;">📲 Enviar Manualmente por WhatsApp a ${numWa} ↗</a>` +
+        `</div>`;
   }
 
   // ============================================================================
@@ -2202,11 +2410,54 @@
 
     aplicarProveedorTilesMapa(proveedorMapaActual);
 
+    fenomenosLayer = L.layerGroup().addTo(mapAndroid);
     markersLayer = L.layerGroup().addTo(mapAndroid);
     routeStreetLayer = L.layerGroup().addTo(mapAndroid);
 
     dibujarMarcadoresPersonalizados();
-    simularVistaMapaDelContactoReceptor();
+    cargarRadarLluviaRainViewerAndroid();
+  }
+
+  async function cargarRadarLluviaRainViewerAndroid() {
+    if (!mapAndroid) return;
+    try {
+      const resp = await fetch('https://api.rainviewer.com/public/weather-maps.json');
+      if (!resp.ok) return;
+      const data = await resp.json();
+      const past = (data.radar && data.radar.past) || [];
+      if (!past.length) return;
+      const ultimo = past[past.length - 1];
+      const host = data.host || 'https://tilecache.rainviewer.com';
+      if (radarLluviaLayer) {
+        mapAndroid.removeLayer(radarLluviaLayer);
+      }
+      radarLluviaLayer = L.tileLayer(
+        `${host}${ultimo.path}/256/{z}/{x}/{y}/2/1_1.png`,
+        { opacity: 0.55, maxNativeZoom: 7, maxZoom: 20, attribution: '&copy; RainViewer Radar Lluvia' }
+      );
+      if (radarLluviaActivo) {
+        radarLluviaLayer.addTo(mapAndroid);
+      }
+    } catch (_) {}
+  }
+
+  function toggleRadarLluviaAndroid() {
+    radarLluviaActivo = !radarLluviaActivo;
+    const btn = document.getElementById('btn-radar-lluvia');
+    if (btn) btn.textContent = radarLluviaActivo ? '🌧️ Radar Lluvia: ON' : '🌧️ Radar Lluvia: OFF';
+    if (!mapAndroid) return;
+    if (radarLluviaActivo) {
+      if (radarLluviaLayer) radarLluviaLayer.addTo(mapAndroid);
+      else cargarRadarLluviaRainViewerAndroid();
+    } else if (radarLluviaLayer) {
+      mapAndroid.removeLayer(radarLluviaLayer);
+    }
+  }
+
+  function limpiarRutaAndroid() {
+    if (routeStreetLayer) routeStreetLayer.clearLayers();
+    const rb = document.getElementById('route-bar-box');
+    if (rb) rb.style.display = 'none';
   }
 
   function aplicarProveedorTilesMapa(proveedor) {
@@ -2384,6 +2635,8 @@
     const origLat = typeof latOrigenOpcional === 'number' ? latOrigenOpcional : perfilActual.latitud;
     const origLng = typeof lngOrigenOpcional === 'number' ? lngOrigenOpcional : perfilActual.longitud;
 
+    const rb = document.getElementById('route-bar-box');
+    if (rb) rb.style.display = 'flex';
     const titleEl = document.getElementById('route-title-txt');
     const subEl = document.getElementById('route-sub-txt');
     titleEl.textContent = `🛣️ ${nombreDestino}`;
@@ -2478,30 +2731,276 @@
     simularVistaMapaDelContactoReceptor();
   }
 
-  // CORRECCION ERROR #8: GPS en tiempo real sin bloquear coordenadas fuera de un rectangulo fijo
+  // GPS en tiempo real (ubicacion real del dispositivo sin restricciones) + Reverse Geocode TomTom + Alertas en tu ubicacion
   function iniciarGpsTiempoReal() {
-    if (!navigator.geolocation) return;
+    if (!navigator.geolocation) {
+      document.getElementById('gps-accuracy-txt').textContent = `GPS no disponible (${perfilActual.distrito})`;
+      return;
+    }
     if (watchGpsId !== null) navigator.geolocation.clearWatch(watchGpsId);
+    document.getElementById('gps-accuracy-txt').textContent = `Buscando GPS real...`;
     watchGpsId = navigator.geolocation.watchPosition(
-      (pos) => {
+      async (pos) => {
         const lat = pos.coords.latitude;
         const lng = pos.coords.longitude;
         const acc = Math.round(pos.coords.accuracy || 10);
-        // Si el GPS real esta en Peru o cerca de Arequipa lo usamos directamente; si es un servidor remoto en otro continente mantenemos la coordenada de Arequipa pero mostramos la precision en vivo
-        if (lat >= -18.5 && lat <= -14.0 && lng >= -75.0 && lng <= -69.0) {
-          perfilActual.latitud = lat;
-          perfilActual.longitud = lng;
+        const movioMetros = ultimaConsultaFenomenoCoords
+          ? calcDistMetros(ultimaConsultaFenomenoCoords.lat, ultimaConsultaFenomenoCoords.lng, lat, lng)
+          : 99999;
+
+        perfilActual.latitud = lat;
+        perfilActual.longitud = lng;
+        document.getElementById('gps-accuracy-txt').textContent = `GPS Real En Vivo (±${acc}m)`;
+
+        if (mapAndroid && !gpsCentradoInicial) {
+          gpsCentradoInicial = true;
+          mapAndroid.setView([lat, lng], 14);
         }
-        document.getElementById('gps-accuracy-txt').textContent = `GPS En Vivo (±${acc}m)`;
+
+        if (movioMetros > 200) {
+          ultimaConsultaFenomenoCoords = { lat, lng };
+          actualizarNombreLugarConTomTom(lat, lng);
+          consultarFenomenosYSismosRealesEnUbicacion();
+        }
+        const movioPois = ultimaZonaPoisCoords
+          ? calcDistMetros(ultimaZonaPoisCoords.lat, ultimaZonaPoisCoords.lng, lat, lng)
+          : 99999;
+        if (movioPois > 1000) {
+          reclamarHospitalesYComisariasRealesDelMapa();
+        }
+
         actualizarCabeceraYPerfilUI();
         sincronizarAgenciasAuxilio();
         dibujarMarcadoresPersonalizados();
+        enviarLatidoDispositivoCOE(senalSosConfirmada);
       },
       (_) => {
-        document.getElementById('gps-accuracy-txt').textContent = `GPS En Vivo (${perfilActual.distrito})`;
+        document.getElementById('gps-accuracy-txt').textContent = `GPS Activo (${perfilActual.distrito})`;
       },
-      { enableHighAccuracy: true, maximumAge: 3000, timeout: 8000 }
+      { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
     );
+  }
+
+  async function actualizarNombreLugarConTomTom(lat, lng) {
+    if (!TOMTOM_API_KEY) return;
+    try {
+      const resp = await fetch(`https://api.tomtom.com/search/2/reverseGeocode/${lat},${lng}.json?key=${TOMTOM_API_KEY}&language=es-419`);
+      if (!resp.ok) return;
+      const data = await resp.json();
+      const addr = data && data.addresses && data.addresses[0] && data.addresses[0].address;
+      if (addr) {
+        const lugar = addr.municipalitySubdivision || addr.municipality || addr.countrySubdivision || perfilActual.distrito;
+        const reg = addr.countrySubdivision || addr.municipality || 'Perú';
+        if (lugar) perfilActual.distrito = lugar;
+        if (reg) perfilActual.region = reg;
+        actualizarCabeceraYPerfilUI();
+      }
+    } catch (_) {}
+  }
+
+  async function consultarFenomenosYSismosRealesEnUbicacion() {
+    try {
+      const url = `${API_BASE_URL}/api/v1/alertas/fenomenos-naturales?lat=${perfilActual.latitud}&lng=${perfilActual.longitud}`;
+      const resp = await fetch(url);
+      if (!resp.ok) return;
+      const data = await resp.json();
+      renderizarFenomenosYAlertasEnMapa(data);
+    } catch (_) {}
+  }
+
+  function renderizarFenomenosYAlertasEnMapa(data) {
+    if (!data) return;
+    const lluvia = Number(data.lluvia_mm || 0);
+    const temp = data.temperatura_c != null ? data.temperatura_c : '--';
+    const rafagas = data.rafagas_viento_kmh != null ? data.rafagas_viento_kmh : '--';
+    const volcan = data.actividad_volcanica || {};
+    const aqi = volcan.us_aqi != null ? volcan.us_aqi : '--';
+    const sismo = data.sismo_regional || {};
+    const sismosLista = data.sismos_recientes || [];
+    const eonetLista = data.eventos_ambientales || [];
+    const alertas = data.alertas_tempranas_activas || [];
+    const nivelMax = Number(data.nivel_maximo_gravedad || 0);
+    const estiloMax = data.estilo_maximo || {
+      nivel: 0, etiqueta: 'NORMAL', color_hex: '#0F766E',
+      color_bg: '#F0FDFA', color_border: '#99F6E4', color_text: '#115E59',
+      sonido: false, activar_sos: false
+    };
+    const enZonaAlerta = alertas.length > 0;
+
+    const rainEl = document.getElementById('env-rain-pill');
+    const tempEl = document.getElementById('env-temp-pill');
+    const windEl = document.getElementById('env-wind-pill');
+    const airEl = document.getElementById('env-air-pill');
+    const quakeEl = document.getElementById('env-quake-pill');
+    const bannerEl = document.getElementById('env-alert-banner');
+
+    if (rainEl) rainEl.textContent = `🌧️ ${data.condicion_clima || 'Clima'} (${lluvia} mm)`;
+    if (tempEl) tempEl.textContent = `🌡️ ${temp}°C`;
+    if (windEl) windEl.textContent = `💨 ${rafagas} km/h`;
+    if (airEl) airEl.textContent = `🌫️ AQI ${aqi} · PM10 ${volcan.pm10_ceniza_ugm3 ?? '--'} · SO₂ ${volcan.so2_volcanico_ugm3 ?? '--'}`;
+    if (quakeEl) {
+      if (sismo.magnitud > 0) {
+        const hTxt = sismo.horas_atras != null ? ` · hace ${sismo.horas_atras}h` : '';
+        quakeEl.textContent = `🌋 M${sismo.magnitud} (${sismo.distancia_km ?? sismo.distancia_cayma_km ?? '--'} km${hTxt})`;
+      } else {
+        quakeEl.textContent = `🌋 Sin sismos en 500 km`;
+      }
+    }
+
+    const iconoPorNivel = (n) => (n >= 4 ? '🔴' : (n === 3 ? '🟠' : (n === 2 ? '🟡' : '🟢')));
+
+    // Dibujar en el mapa: sismos REALES (USGS + EMSC), NASA EONET y anillo coloreado segun gravedad
+    if (fenomenosLayer) {
+      fenomenosLayer.clearLayers();
+
+      sismosLista.forEach(s => {
+        if (typeof s.lat !== 'number' || typeof s.lng !== 'number') return;
+        const col = s.color_hex || (s.nivel_gravedad >= 4 ? '#DC2626' : (s.nivel_gravedad === 3 ? '#EA580C' : (s.nivel_gravedad === 2 ? '#CA8A04' : '#16A34A')));
+        L.circle([s.lat, s.lng], {
+          radius: Math.max(5000, (s.radio_impacto_km || 25) * 1000),
+          color: col,
+          fillColor: col,
+          fillOpacity: s.usuario_dentro_zona ? 0.22 : 0.08,
+          weight: s.usuario_dentro_zona ? 2.5 : 1.5,
+          dashArray: s.usuario_dentro_zona ? null : '5, 5'
+        }).bindPopup(
+          `<b>🌋 Sismo Real ${s.fuente || 'USGS'} M${s.magnitud} (${s.severidad || ''})</b><br>` +
+          `${s.epicentro}<br>` +
+          `Profundidad: <b>${s.profundidad_km} km</b> · Radio impacto: <b>~${s.radio_impacto_km} km</b><br>` +
+          `Distancia: <b>${s.distancia_km} km</b> · Hace: <b>${s.horas_atras} h</b>` +
+          (s.usuario_dentro_zona ? `<br><b style="color:${col};">${iconoPorNivel(s.nivel_gravedad)} ESTÁS DENTRO DEL RADIO DE IMPACTO</b>` : '<br><span style="color:#16A34A;">Fuera del radio de impacto activo</span>')
+        ).addTo(fenomenosLayer);
+
+        L.circleMarker([s.lat, s.lng], {
+          radius: Math.max(6, s.magnitud * 2),
+          color: '#FFFFFF',
+          weight: 2,
+          fillColor: col,
+          fillOpacity: 0.95
+        }).bindPopup(`<b>🌋 Epicentro M${s.magnitud} (${s.fuente || 'USGS'})</b><br>${s.epicentro}`).addTo(fenomenosLayer);
+      });
+
+      eonetLista.forEach(ev => {
+        if (typeof ev.lat !== 'number' || typeof ev.lng !== 'number') return;
+        if (ev.distancia_km > 1500) return;
+        const colEv = ev.color_hex || '#7C3AED';
+        L.circle([ev.lat, ev.lng], {
+          radius: (ev.radio_km || 100) * 1000,
+          color: colEv,
+          fillColor: colEv,
+          fillOpacity: ev.usuario_dentro_zona ? 0.20 : 0.08,
+          weight: 1.5
+        }).bindPopup(
+          `<b>🛰️ ${ev.categoria} (NASA EONET)</b><br>${ev.titulo}<br>Distancia: <b>${ev.distancia_km} km</b>`
+        ).addTo(fenomenosLayer);
+      });
+
+      if (enZonaAlerta) {
+        L.circle([perfilActual.latitud, perfilActual.longitud], {
+          radius: nivelMax >= 3 ? 900 : 500,
+          color: estiloMax.color_hex,
+          fillColor: estiloMax.color_hex,
+          fillOpacity: nivelMax >= 3 ? 0.18 : 0.12,
+          weight: nivelMax >= 3 ? 2.5 : 1.8
+        }).bindPopup(
+          `<b>${iconoPorNivel(nivelMax)} NIVEL ${estiloMax.etiqueta} EN TU UBICACIÓN</b><br>` +
+          alertas.map(a => `${iconoPorNivel(a.nivel_gravedad)} <b>[${a.severidad}]</b> ${a.titulo}`).join('<br>')
+        ).addTo(fenomenosLayer);
+      }
+    }
+
+    // Actualizar tarjeta superior con el COLOR EXACTO de la gravedad (Verde=Ligero, Amarillo=Moderado, Naranja=Alto, Rojo=Critico)
+    const card = document.getElementById('seismic-voice-card');
+    const magCircle = document.getElementById('mag-circle-box');
+    const badge = document.getElementById('seismic-status-badge');
+
+    if (enZonaAlerta) {
+      const principal = alertas[0];
+      if (bannerEl) {
+        bannerEl.style.display = 'block';
+        bannerEl.style.background = estiloMax.color_bg;
+        bannerEl.style.borderColor = estiloMax.color_border;
+        bannerEl.style.color = estiloMax.color_text;
+        bannerEl.innerHTML =
+          `${iconoPorNivel(nivelMax)} <b>NIVEL ${estiloMax.etiqueta} EN TU UBICACIÓN:</b><br>` +
+          alertas.map(a =>
+            `<span style="display:block; margin-top:2px;">${iconoPorNivel(a.nivel_gravedad)} <b style="color:${a.color_hex};">[${a.severidad}]</b> <b>${a.titulo}</b> — ${a.accion}</span>`
+          ).join('');
+      }
+
+      if (!esperandoConfirmacionVoz && !timerSegundoAudio) {
+        if (card) {
+          card.classList.remove('safe-confirmed', 'danger-active');
+          card.classList.add(nivelMax >= 4 ? 'danger-active' : 'safe-confirmed');
+          card.style.borderColor = estiloMax.color_border;
+        }
+        if (magCircle) magCircle.style.background = estiloMax.color_hex;
+        const isSismo = principal.tipo === 'SISMO';
+        document.getElementById('mag-value-txt').textContent = isSismo
+          ? Number(sismo.magnitud || 0).toFixed(1)
+          : (nivelMax === 1 ? 'OK' : (nivelMax === 2 ? 'MOD' : (nivelMax === 3 ? 'ALTO' : 'SOS')));
+        const unitEl = document.getElementById('mag-unit-txt');
+        if (unitEl) unitEl.textContent = isSismo ? 'RICHTER' : estiloMax.etiqueta;
+
+        const titulosNivel = {
+          1: 'Aviso ligero en tu zona',
+          2: 'Precaución moderada en tu zona',
+          3: 'Alerta alta en tu zona',
+          4: 'Alerta crítica en tu zona'
+        };
+        document.getElementById('impact-title-txt').textContent = isSismo
+          ? `Sismo real M${sismo.magnitud} (${estiloMax.etiqueta})`
+          : (titulosNivel[nivelMax] || 'Aviso en tu zona');
+        document.getElementById('impact-detail-txt').textContent = principal.titulo;
+        document.getElementById('impact-place-txt').textContent = `GPS real · ${perfilActual.distrito} (${perfilActual.latitud.toFixed(4)}, ${perfilActual.longitud.toFixed(4)})`;
+        if (badge) {
+          badge.textContent = `${estiloMax.etiqueta}`;
+          badge.style.background = estiloMax.color_hex;
+        }
+        const micBar = document.getElementById('mic-status-bar');
+        const micLbl = document.getElementById('mic-listening-label');
+        if (micBar) { micBar.style.borderColor = estiloMax.color_border; micBar.style.background = estiloMax.color_bg; }
+        if (micLbl) { micLbl.style.color = estiloMax.color_text; micLbl.textContent = `${iconoPorNivel(nivelMax)} ${principal.accion}`; }
+      }
+
+      // Regla estricta: SOLO emitir los 2 audios en Nivel 3 (ALTO) o Nivel 4 (CRITICO)
+      const claveAlerta = alertas.map(a => `${a.tipo}:${a.nivel_gravedad}:${a.titulo}`).join('|');
+      if (nivelMax >= 3 && claveAlerta !== ultimaAlertaFenomenoClave) {
+        ultimaAlertaFenomenoClave = claveAlerta;
+        const esSismoGrave = principal.tipo === 'SISMO';
+        dispararAlertaGraveDosAudios({
+          nivelGravedad: nivelMax,
+          magnitud: esSismoGrave ? Number(sismo.magnitud || 0) : 0,
+          impactoG: esSismoGrave ? 0.35 : 0,
+          ubicacionTexto: sismo.epicentro || perfilActual.distrito,
+          tituloEvento: principal.titulo,
+          esSismo: esSismoGrave
+        });
+      }
+    } else {
+      if (bannerEl) bannerEl.style.display = 'none';
+      if (!esperandoConfirmacionVoz && !timerSegundoAudio && !senalSosConfirmada) {
+        if (card) {
+          card.classList.remove('danger-active');
+          card.classList.add('safe-confirmed');
+          card.style.borderColor = '#99F6E4';
+        }
+        if (magCircle) magCircle.style.background = '#0F766E';
+        document.getElementById('mag-value-txt').textContent = 'OK';
+        const unitEl = document.getElementById('mag-unit-txt');
+        if (unitEl) unitEl.textContent = 'NORMAL';
+        document.getElementById('impact-title-txt').textContent = 'Sin alertas en tu ubicación';
+        document.getElementById('impact-detail-txt').textContent =
+          `${data.condicion_clima || 'Clima estable'} · ${temp}°C · Lluvia ${lluvia} mm`;
+        document.getElementById('impact-place-txt').textContent =
+          `GPS real · ${perfilActual.distrito} (${perfilActual.latitud.toFixed(4)}, ${perfilActual.longitud.toFixed(4)})`;
+        if (badge) { badge.textContent = 'NORMAL'; badge.style.background = '#0F766E'; }
+        const micBar = document.getElementById('mic-status-bar');
+        const micLbl = document.getElementById('mic-listening-label');
+        if (micBar) { micBar.style.borderColor = '#99F6E4'; micBar.style.background = '#F0FDFA'; }
+        if (micLbl) { micLbl.style.color = '#115E59'; micLbl.textContent = `📡 Monitoreo real activo: USGS + EMSC sismos, lluvias, clima y aire`; }
+      }
+    }
   }
 
   // ============================================================================
@@ -2517,6 +3016,95 @@
     return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
   }
 
+  function normalizarTextoPeru(txt) {
+    return String(txt || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim();
+  }
+
+  function llamarTelefonoDirecto(telefonoTexto, nombreLugar) {
+    const marcar = _limpiarNumeroParaLlamar(telefonoTexto, '106');
+    const statusBox = document.getElementById('direct-call-status');
+    if (statusBox) {
+      statusBox.style.display = 'block';
+      statusBox.innerHTML = `📞 <b>Llamando a ${nombreLugar}:</b> ${telefonoTexto}...`;
+    }
+    if (window.AndroidNative && window.AndroidNative.makeDirectPhoneCall) {
+      window.AndroidNative.makeDirectPhoneCall(marcar);
+      return;
+    }
+    try {
+      const a = document.createElement('a');
+      a.href = `tel:${marcar}`;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => a.remove(), 300);
+    } catch (_) {}
+  }
+
+  function setFiltroDirectorioPeru(cat) {
+    filtroDirectorioCat = cat;
+    ['todos', 'hospital', 'policia', 'bomberos'].forEach(c => {
+      const btn = document.getElementById(`dir-cat-${c}`);
+      if (!btn) return;
+      const activo = (c === cat);
+      btn.style.background = activo ? '#0F172A' : '';
+      btn.style.color = activo ? '#FFFFFF' : '';
+      btn.style.borderColor = activo ? '#0F172A' : '';
+    });
+    const q = (document.getElementById('android-hosp-search')?.value || '').trim();
+    if (q.length >= 3) {
+      buscarCentrosTodoPeru(q);
+    } else {
+      renderAgenciasAndroid();
+    }
+  }
+
+  function alEscribirBuscadorPeru() {
+    const q = (document.getElementById('android-hosp-search')?.value || '').trim();
+    if (timerBuscadorPeru) clearTimeout(timerBuscadorPeru);
+    if (!q) {
+      resultadosBusquedaPeru = null;
+      renderAgenciasAndroid();
+      return;
+    }
+    // Filtrado instantaneo local ordenado por cercania
+    renderAgenciasAndroid();
+    // Busqueda nacional en vivo en TODO EL PERU (TomTom Search countrySet=PE + Directorio 25 regiones)
+    if (q.length >= 3) {
+      const statusEl = document.getElementById('dir-proximity-status');
+      if (statusEl) statusEl.textContent = `🔎 Buscando "${q}" en todo el Perú...`;
+      timerBuscadorPeru = setTimeout(() => buscarCentrosTodoPeru(q), 380);
+    }
+  }
+
+  async function buscarCentrosTodoPeru(queryTexto) {
+    try {
+      const url = `${API_BASE_URL}/api/v1/alertas/centros-salud?lat=${perfilActual.latitud}&lng=${perfilActual.longitud}&busqueda=${encodeURIComponent(queryTexto)}&categoria=${encodeURIComponent(filtroDirectorioCat)}`;
+      const resp = await fetch(url);
+      if (!resp.ok) return;
+      const data = await resp.json();
+      const lista = (data.centros_salud || []).filter(item => (item.categoria || item.tipo) !== 'zona_segura');
+      resultadosBusquedaPeru = lista.map(ag => {
+        const dm = Math.round(calcDistMetros(perfilActual.latitud, perfilActual.longitud, Number(ag.lat), Number(ag.lng)));
+        const dkm = (dm / 1000).toFixed(2);
+        const eta = Math.max(1, Math.round((dkm * 1.25 / 30) * 60));
+        return {
+          ...ag,
+          categoria: ag.categoria || 'hospital',
+          icono: ag.icono || (ag.categoria === 'policia' ? '🚓' : (ag.categoria === 'bomberos' ? '🚒' : '🏥')),
+          distancia_m: dm,
+          distancia_km: dkm,
+          eta_estimado_min: eta
+        };
+      }).sort((a, b) => a.distancia_m - b.distancia_m);
+      renderAgenciasAndroid();
+    } catch (_) {}
+  }
+
   function sincronizarAgenciasAuxilio() {
     agenciasCalculadas = AGENCIAS_AUXILIO_AREQUIPA.map(ag => {
       const dm = Math.round(calcDistMetros(perfilActual.latitud, perfilActual.longitud, ag.lat, ag.lng));
@@ -2524,34 +3112,74 @@
       const eta = Math.max(1, Math.round((dkm * 1.25 / 30) * 60));
       return { ...ag, distancia_m: dm, distancia_km: dkm, eta_estimado_min: eta };
     }).sort((a, b) => a.distancia_m - b.distancia_m);
+    actualizarBotonesLlamadaDistrito();
     renderAgenciasAndroid();
   }
 
   function renderAgenciasAndroid() {
-    const q = (document.getElementById('android-hosp-search').value || '').toLowerCase();
-    const filtrados = agenciasCalculadas.filter(ag =>
-      !q ||
-      ag.nombre.toLowerCase().includes(q) ||
-      ag.distrito.toLowerCase().includes(q) ||
-      ag.subtipo.toLowerCase().includes(q)
-    );
+    const qRaw = (document.getElementById('android-hosp-search')?.value || '').trim();
+    const qNorm = normalizarTextoPeru(qRaw);
+    const palabras = qNorm.split(/\s+/).filter(p => p.length >= 2);
+    const statusEl = document.getElementById('dir-proximity-status');
+
+    let listaBase = (qRaw.length >= 3 && Array.isArray(resultadosBusquedaPeru))
+      ? resultadosBusquedaPeru
+      : agenciasCalculadas;
+
+    const filtrados = listaBase.filter(ag => {
+      if (filtroDirectorioCat !== 'todos' && ag.categoria !== filtroDirectorioCat) return false;
+      if (qRaw.length >= 3 && Array.isArray(resultadosBusquedaPeru)) return true;
+      if (!palabras.length) return true;
+      const texto = normalizarTextoPeru(
+        `${ag.nombre || ''} ${ag.distrito || ''} ${ag.region || ''} ${ag.subtipo || ''} ${ag.direccion || ''} ${ag.categoria || ''}`
+      );
+      return palabras.every(p => texto.includes(p));
+    }).sort((a, b) => a.distancia_m - b.distancia_m);
+
+    if (statusEl) {
+      if (qRaw) {
+        statusEl.textContent = `🇵🇪 ${filtrados.length} resultado(s) en Perú para "${qRaw}" (ordenados por cercanía a tu GPS)`;
+      } else {
+        statusEl.textContent = `📍 ${filtrados.length} establecimientos ordenados del más cercano al más lejano (${perfilActual.distrito})`;
+      }
+    }
+
     const box = document.getElementById('android-hospitales-list');
-    box.innerHTML = filtrados.map(ag => `
+    if (!filtrados.length) {
+      box.innerHTML = `<div class="card-neutral" style="padding:14px; font-size:0.76rem; color:var(--text-secondary);">No se encontraron resultados para "${qRaw}". Prueba con el nombre del hospital, clínica, comisaría o ciudad del Perú (ej. Lima, Cusco, Trujillo, Rebagliati).</div>`;
+      return;
+    }
+
+    box.innerHTML = filtrados.slice(0, 60).map(ag => {
+      const distTxt = ag.distancia_m < 1000 ? `${ag.distancia_m} m` : `${ag.distancia_km} km`;
+      const telSeguro = String(ag.telefono || '106 (SAMU)').replace(/'/g, '');
+      const nomSeguro = String(ag.nombre || '').replace(/'/g, '');
+      const ubicTxt = ag.region && !String(ag.distrito || '').toLowerCase().includes(String(ag.region).toLowerCase())
+        ? `${ag.distrito || ''}, ${ag.region}`
+        : (ag.distrito || ag.region || 'Perú');
+      return `
       <div class="card-neutral" style="padding:11px 12px; gap:6px;">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
           <strong style="font-size:0.8rem;">${ag.icono} ${ag.nombre}</strong>
           <span style="font-size:0.68rem; font-weight:800; color:var(--safe); background:var(--safe-soft); padding:2px 7px; border-radius:6px; white-space:nowrap;">
-            ${ag.distancia_km} km (~${ag.eta_estimado_min} min)
+            ${distTxt} (~${ag.eta_estimado_min} min)
           </span>
         </div>
         <div style="font-size:0.72rem; color:var(--text-secondary);">
-          ${ag.subtipo} • <b>${ag.distrito}</b> • 📞 ${ag.telefono}
+          ${ag.subtipo || 'Establecimiento de Emergencia'} • <b>${ubicTxt}</b>${ag.direccion ? ` • ${ag.direccion}` : ''}<br>
+          📞 <b>${ag.telefono || '106 (SAMU)'}</b>
         </div>
-        <button class="btn-dark" style="padding:8px; font-size:0.74rem;" onclick="trazarRutaPorCallesOSRM('${ag.icono} ${ag.nombre}', ${ag.lat}, ${ag.lng})">
-          🗺️ Ver en Mapa y Trazar Ruta por Calles
-        </button>
+        <div style="display:grid; grid-template-columns:1fr 1.4fr; gap:6px;">
+          <button type="button" class="btn-light" style="padding:7px; font-size:0.73rem; background:#F0FDF4; border-color:#86EFAC; color:#166534; font-weight:800;" onclick="llamarTelefonoDirecto('${telSeguro}', '${nomSeguro}')">
+            📞 Llamar
+          </button>
+          <button type="button" class="btn-dark" style="padding:7px; font-size:0.73rem;" onclick="trazarRutaPorCallesOSRM('${ag.icono} ${nomSeguro}', ${Number(ag.lat)}, ${Number(ag.lng)})">
+            🗺️ Ver en Mapa y Ruta
+          </button>
+        </div>
       </div>
-    `).join('');
+    `;
+    }).join('');
   }
 
   function cambiarPestanaAndroid(idx) {

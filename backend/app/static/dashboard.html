@@ -1053,17 +1053,25 @@
 
       <!-- CONTROLES IZQUIERDOS: CALLES TACTICAS / CERROS / SATELITE -->
       <div class="map-floating-left">
-        <button class="map-pill-btn active" onclick="cambiarCapaMapa('calles', this)">Calles (Táctico)</button>
+        <button class="map-pill-btn active" onclick="cambiarCapaMapa('calles', this)">TomTom Táctico</button>
+        <button class="map-pill-btn" onclick="cambiarCapaMapa('tomtom_dia', this)">TomTom Día</button>
         <button class="map-pill-btn" onclick="cambiarCapaMapa('topografico', this)">Cerros</button>
         <button class="map-pill-btn" onclick="cambiarCapaMapa('satelite', this)">Satélite</button>
       </div>
 
-      <!-- CONTROLES DERECHOS: ESTACIONES / TORRENTERAS / MAPA CALOR / CENTRAR CAYMA -->
+      <!-- CONTROLES DERECHOS: RADAR LLUVIA / ESTACIONES / TORRENTERAS / MAPA CALOR / CENTRAR CAYMA -->
       <div class="map-floating-right">
+        <button class="map-pill-btn green-on" id="btn-tog-radar" onclick="toggleRadarLluviaCOE()">🌧️ Radar Lluvia</button>
         <button class="map-pill-btn green-on" id="btn-tog-bases" onclick="toggleBases()">Estaciones</button>
         <button class="map-pill-btn" id="btn-tog-geo" onclick="toggleCapaGeo()">Torrenteras</button>
         <button class="map-pill-btn bronze-on" id="btn-tog-heat" onclick="toggleHeatmap()">Mapa calor</button>
         <button class="map-pill-btn" style="background:#25282C; color:#FFF; border-color:#3F444B;" onclick="centrarCayma()">Centrar Cayma</button>
+      </div>
+
+      <!-- BANNER EN VIVO DE FENOMENOS REGIONALES (SIN GPS PERSONAL — SOLO SENALES SOS) -->
+      <div id="coe-live-env-banner" style="position:absolute; top:56px; left:14px; z-index:990; max-width:520px; background:rgba(15,23,42,0.92); border:1px solid #334155; color:#F8FAFC; padding:8px 12px; border-radius:10px; font-size:0.75rem; backdrop-filter:blur(6px); display:flex; flex-direction:column; gap:3px;">
+        <div id="coe-env-status-title" style="font-weight:800; color:#34D399;">📡 Monitoreo regional Arequipa (USGS + Open-Meteo + RainViewer)</div>
+        <div id="coe-env-status-sub" style="color:#CBD5E1;">Consultando clima, lluvias y sismos regionales... (GPS personal privado en la App)</div>
       </div>
 
       <!-- BANNER DE RUTA DE RESCATE -->
@@ -1388,15 +1396,31 @@
   // =========================================================================
   // 3. MAPA EN VIVO (SOLO MUESTRA DISPOSITIVOS CUANDO ENVIAN SEÑAL / IMPACTO)
   // =========================================================================
+  const TOMTOM_API_KEY = localStorage.getItem('tomtom_api_key_aqp') || 'dbNipKdkOL0N0O3rYD9dFX5NTCVB9FrV';
   const CAYMA_CENTER = [-16.3485, -71.5458];
   const mapEl = document.getElementById('map');
-  mapEl.classList.add('dark-tactical-tiles');
   const map = L.map('map', { zoomControl: false }).setView(CAYMA_CENTER, 15);
 
-  // Cartografia limpia de Google Maps / Esri Satelite (sin marcas de agua)
-  const capaOscuraTactica = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=es', {
+  // Cartografia oficial TomTom Maps API (con respaldo Google Maps si falla un tile)
+  const capaGoogleFallback = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=es', {
     attribution: '&copy; COE Cayma | Google Maps Tactical', maxZoom: 20
   });
+  const capaOscuraTactica = L.tileLayer(
+    `https://api.tomtom.com/map/1/tile/basic/night/{z}/{x}/{y}.png?key=${TOMTOM_API_KEY}&language=es-ES`,
+    { attribution: '&copy; COE Cayma | TomTom Maps API', maxZoom: 20 }
+  );
+  capaOscuraTactica.on('tileerror', () => {
+    if (capaBaseActual === capaOscuraTactica) {
+      map.removeLayer(capaOscuraTactica);
+      mapEl.classList.add('dark-tactical-tiles');
+      capaBaseActual = capaGoogleFallback;
+      capaBaseActual.addTo(map);
+    }
+  });
+  const capaTomTomDia = L.tileLayer(
+    `https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?key=${TOMTOM_API_KEY}&language=es-ES`,
+    { attribution: '&copy; COE Cayma | TomTom Maps API', maxZoom: 20 }
+  );
   const capaTopografica = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenTopoMap', maxZoom: 17
   });
@@ -1422,17 +1446,20 @@
   ];
 
   let markersLayer = L.layerGroup().addTo(map);
-  let geoRisksLayer = L.layerGroup().addTo(map);
+  let geoRisksLayer = L.layerGroup();
   let safeZonesLayer = L.layerGroup().addTo(map);
   let basesLayer = L.layerGroup().addTo(map);
   let routeLayer = L.layerGroup().addTo(map);
+  let fenomenosRealesLayer = L.layerGroup().addTo(map);
+  let radarLluviaLayer = null;
+  let mostrarRadarLluvia = true;
   let heatLayer = null;
 
   let alertasActuales = [];
   let dispositivosConectados = [];
   let filtroCategoria = 'TODOS';
   let mostrarHeat = true;
-  let mostrarGeo = true;
+  let mostrarGeo = false;
   let mostrarBases = true;
   let alertaChatActivaId = null;
 
@@ -1445,16 +1472,116 @@
     map.flyTo(CAYMA_CENTER, 14, { duration: 0.9 });
   }
 
+  async function cargarRadarLluviaCOE() {
+    try {
+      const resp = await fetch('https://api.rainviewer.com/public/weather-maps.json');
+      if (!resp.ok) return;
+      const data = await resp.json();
+      const past = (data.radar && data.radar.past) || [];
+      if (!past.length) return;
+      const ultimo = past[past.length - 1];
+      const host = data.host || 'https://tilecache.rainviewer.com';
+      if (radarLluviaLayer) map.removeLayer(radarLluviaLayer);
+      radarLluviaLayer = L.tileLayer(`${host}${ultimo.path}/256/{z}/{x}/{y}/2/1_1.png`, {
+        opacity: 0.55, maxNativeZoom: 7, maxZoom: 20, attribution: '&copy; RainViewer Radar Lluvia'
+      });
+      if (mostrarRadarLluvia) radarLluviaLayer.addTo(map);
+    } catch (_) {}
+  }
+
+  function toggleRadarLluviaCOE() {
+    mostrarRadarLluvia = !mostrarRadarLluvia;
+    const btn = document.getElementById('btn-tog-radar');
+    if (btn) btn.classList.toggle('green-on', mostrarRadarLluvia);
+    if (mostrarRadarLluvia) {
+      if (radarLluviaLayer) radarLluviaLayer.addTo(map);
+      else cargarRadarLluviaCOE();
+    } else if (radarLluviaLayer) {
+      map.removeLayer(radarLluviaLayer);
+    }
+  }
+
+  async function consultarFenomenosRealesCOE() {
+    try {
+      // Monitoreo regional de Arequipa (NUNCA usa GPS personal del navegador)
+      const resp = await fetch(`/api/v1/alertas/fenomenos-naturales?lat=${CAYMA_CENTER[0]}&lng=${CAYMA_CENTER[1]}`);
+      if (!resp.ok) return;
+      const data = await resp.json();
+      fenomenosRealesLayer.clearLayers();
+      const iconoPorNivel = (n) => (n >= 4 ? '🔴' : (n === 3 ? '🟠' : (n === 2 ? '🟡' : '🟢')));
+
+      (data.sismos_recientes || []).forEach(s => {
+        if (typeof s.lat !== 'number' || typeof s.lng !== 'number') return;
+        const col = s.color_hex || (s.nivel_gravedad >= 4 ? '#DC2626' : (s.nivel_gravedad === 3 ? '#EA580C' : (s.nivel_gravedad === 2 ? '#CA8A04' : '#16A34A')));
+        L.circle([s.lat, s.lng], {
+          radius: Math.max(5000, (s.radio_impacto_km || 25) * 1000),
+          color: col, fillColor: col, fillOpacity: s.usuario_dentro_zona ? 0.24 : 0.08,
+          weight: s.usuario_dentro_zona ? 2.5 : 1.5, dashArray: s.usuario_dentro_zona ? null : '5, 5'
+        }).bindPopup(
+          `<b>🌋 Sismo Real ${escapeHtml(s.fuente || 'USGS')} M${s.magnitud} (${escapeHtml(s.severidad || '')})</b><br>${escapeHtml(s.epicentro)}<br>Profundidad: ${s.profundidad_km} km · Radio impacto: ~${s.radio_impacto_km} km · Distancia a Arequipa: ${s.distancia_km} km · Hace ${s.horas_atras} h`
+        ).addTo(fenomenosRealesLayer);
+        L.circleMarker([s.lat, s.lng], {
+          radius: Math.max(6, s.magnitud * 2), color: '#FFF', weight: 2, fillColor: col, fillOpacity: 0.95
+        }).addTo(fenomenosRealesLayer);
+      });
+
+      (data.eventos_ambientales || []).forEach(ev => {
+        if (typeof ev.lat !== 'number' || typeof ev.lng !== 'number' || ev.distancia_km > 1500) return;
+        const colEv = ev.color_hex || '#A855F7';
+        L.circle([ev.lat, ev.lng], {
+          radius: (ev.radio_km || 100) * 1000,
+          color: colEv, fillColor: colEv, fillOpacity: ev.usuario_dentro_zona ? 0.22 : 0.08, weight: 1.5
+        }).bindPopup(
+          `<b>🛰️ ${escapeHtml(ev.categoria)} (NASA EONET)</b><br>${escapeHtml(ev.titulo)}<br>Distancia: ${ev.distancia_km} km`
+        ).addTo(fenomenosRealesLayer);
+      });
+
+      const alertas = data.alertas_tempranas_activas || [];
+      const nivelMax = Number(data.nivel_maximo_gravedad || 0);
+      const estiloMax = data.estilo_maximo || {
+        etiqueta: 'NORMAL', color_hex: '#10B981', color_border: '#334155', color_dark_bg: 'rgba(15,23,42,0.92)'
+      };
+      const banner = document.getElementById('coe-live-env-banner');
+      const tEl = document.getElementById('coe-env-status-title');
+      const sEl = document.getElementById('coe-env-status-sub');
+      const volcan = data.actividad_volcanica || {};
+      const sismo = data.sismo_regional || {};
+
+      if (alertas.length > 0) {
+        if (banner) {
+          banner.style.borderColor = estiloMax.color_hex;
+          banner.style.background = estiloMax.color_dark_bg || 'rgba(15,23,42,0.92)';
+        }
+        if (tEl) {
+          tEl.style.color = nivelMax === 1 ? '#86EFAC' : (nivelMax === 2 ? '#FDE047' : (nivelMax === 3 ? '#FDBA74' : '#FCA5A5'));
+          tEl.textContent = `${iconoPorNivel(nivelMax)} NIVEL ${estiloMax.etiqueta} — AREQUIPA (${alertas.length})`;
+        }
+        if (sEl) {
+          sEl.innerHTML = alertas.map(a =>
+            `${iconoPorNivel(a.nivel_gravedad)} <b>[${escapeHtml(a.severidad)}]</b> <b>${escapeHtml(a.titulo)}</b> — ${escapeHtml(a.accion)}`
+          ).join('<br>');
+        }
+      } else {
+        if (banner) { banner.style.borderColor = '#334155'; banner.style.background = 'rgba(15,23,42,0.92)'; }
+        if (tEl) { tEl.style.color = '#34D399'; tEl.textContent = `✅ Monitoreo regional Arequipa · ${data.condicion_clima || 'Estable'}`; }
+        if (sEl) {
+          const sTxt = sismo.magnitud > 0 ? `Sismo ${sismo.fuente || 'USGS'}: M${sismo.magnitud} (${sismo.distancia_km ?? '--'} km)` : 'Sin sismos en 500 km';
+          sEl.textContent = `🌧️ ${data.lluvia_mm ?? 0} mm · 🌡️ ${data.temperatura_c ?? '--'}°C · 💨 ${data.rafagas_viento_kmh ?? '--'} km/h · 🌫️ AQI ${volcan.us_aqi ?? '--'} · 🌋 ${sTxt}`;
+        }
+      }
+    } catch (_) {}
+  }
+
   function cambiarCapaMapa(tipo, btn) {
     map.removeLayer(capaBaseActual);
+    mapEl.classList.remove('dark-tactical-tiles');
     if (tipo === 'satelite') {
-      mapEl.classList.remove('dark-tactical-tiles');
       capaBaseActual = capaGoogleSatelite;
     } else if (tipo === 'topografico') {
-      mapEl.classList.remove('dark-tactical-tiles');
       capaBaseActual = capaTopografica;
+    } else if (tipo === 'tomtom_dia') {
+      capaBaseActual = capaTomTomDia;
     } else {
-      mapEl.classList.add('dark-tactical-tiles');
       capaBaseActual = capaOscuraTactica;
     }
     capaBaseActual.addTo(map);
@@ -1541,10 +1668,10 @@
             </span>
           </div>
           <div style="font-size:0.74rem; color:var(--text-muted);">
-            • <b>Estado en Mapa:</b> ${conSenal ? '<b style="color:#FCA5A5;">Visible en el Mapa (Señal de impacto enviada)</b>' : 'Oculto en el mapa hasta que envíe señal de emergencia'}<br>
-            • <b>Coordenadas GPS:</b> ${Number(d.latitud).toFixed(4)}, ${Number(d.longitud).toFixed(4)} • 🔋 ${Number(d.nivel_bateria || 94)}%
+            • <b>Estado en Mapa:</b> ${conSenal ? '<b style="color:#FCA5A5;">Visible en el Mapa (Señal de ayuda SOS enviada)</b>' : 'Oculto (ubicación privada hasta que emita señal de ayuda)'}<br>
+            • <b>Coordenadas GPS:</b> ${(conSenal && d.latitud != null && d.longitud != null) ? `${Number(d.latitud).toFixed(4)}, ${Number(d.longitud).toFixed(4)}` : '🔒 Privada (solo en la App)'} • 🔋 ${Number(d.nivel_bateria || 94)}%
           </div>
-          ${conSenal ? `
+          ${(conSenal && d.latitud != null && d.longitud != null) ? `
             <button class="pill-gold-btn" style="margin-top:4px;" onclick="focalizarDispositivoEnMapa(${Number(d.latitud)}, ${Number(d.longitud)})">
               🎯 Ubicar Dispositivo en el Mapa y Enviar Ayuda
             </button>
@@ -1712,8 +1839,31 @@
       }
     } catch (_) {}
 
-    try {
-      const url = `https://router.project-osrm.org/route/v1/driving/${base.lng},${base.lat};${destLng},${destLat}?overview=full&geometries=geojson`;
+      if (TOMTOM_API_KEY) {
+        try {
+          const ttUrl = `https://api.tomtom.com/routing/1/calculateRoute/${base.lat},${base.lng}:${destLat},${destLng}/json?key=${TOMTOM_API_KEY}&traffic=true&travelMode=car&routeType=fastest`;
+          const respTt = await fetch(ttUrl);
+          if (respTt.ok) {
+            const ttData = await respTt.json();
+            if (ttData.routes && ttData.routes.length > 0) {
+              const r0 = ttData.routes[0];
+              const coords = r0.legs[0].points.map(p => [p.latitude, p.longitude]);
+              const distKm = (r0.summary.lengthInMeters / 1000).toFixed(2);
+              const etaMin = Math.max(1, Math.round(r0.summary.travelTimeInSeconds / 60));
+              const demoraMin = Math.round((r0.summary.trafficDelayInSeconds || 0) / 60);
+              const poly = L.polyline(coords, { color: '#C8A45D', weight: 6 }).addTo(routeLayer);
+              map.fitBounds(poly.getBounds(), { padding: [70, 70] });
+              const textoDemora = demoraMin > 0 ? ` · Demora tráfico: <b style="color:#FBBF24;">+${demoraMin} min</b>` : '';
+              document.getElementById('route-details').innerHTML =
+                `Distancia por calles: <b>${distKm} km</b> · ETA: <b style="color:#34D399;">~${etaMin} min</b>${textoDemora} · <span style="opacity:0.85;">TomTom Routing API</span>`;
+              return;
+            }
+          }
+        } catch (_) {}
+      }
+
+      try {
+        const url = `https://router.project-osrm.org/route/v1/driving/${base.lng},${base.lat};${destLng},${destLat}?overview=full&geometries=geojson`;
       const resp = await fetch(url);
       const data = await resp.json();
       if (data.routes && data.routes.length > 0) {
@@ -1999,9 +2149,12 @@
 
   verificarSesionAdminGuardada();
   dibujarBasesOperativas();
+  cargarRadarLluviaCOE();
   cargarDatosCOE();
+  consultarFenomenosRealesCOE();
   cargarHospitalesTiempoReal();
   setInterval(cargarDatosCOE, 4000);
+  setInterval(consultarFenomenosRealesCOE, 30000);
 </script>
 </body>
 </html>

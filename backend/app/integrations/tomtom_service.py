@@ -145,15 +145,18 @@ class TomTomService:
         if cached is not None:
             return cached
 
+        params = {
+            "key": self.api_key,
+            "travelMode": "car",
+            "routeType": safe_route_type,
+        }
+        if safe_route_type == "fastest":
+            params["traffic"] = "true"
+            params["computeTravelTimeFor"] = "all"
+
         data = await self._get_json(
             f"{TOMTOM_BASE_URL}/routing/1/calculateRoute/{origin_lat},{origin_lon}:{dest_lat},{dest_lon}/json",
-            {
-                "key": self.api_key,
-                "traffic": "true",
-                "travelMode": "car",
-                "routeType": safe_route_type,
-                "computeTravelTimeFor": "all",
-            },
+            params,
             timeout=8.0,
         )
         if not data:
